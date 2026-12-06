@@ -842,7 +842,6 @@ function initOrderForm() {
     clearNick(); setVerifyStatus("", verifyRule().hint); showToast("Datos borrados de este dispositivo.");
   });
 
-  loadConfig(); // carga endpoint de verificación (GitHub Pages -> tunnel)
   loadPromos().then(() => { renderTabs(); });
   applyProfile();
 
@@ -934,8 +933,9 @@ function initFromUrl() {
   state.region = region ? region.id : game.regions[0].id;
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   initFromUrl();
+  await loadConfig();
   renderTabs();
   renderCatalog();
   fillForm();
