@@ -8,6 +8,20 @@ const GAME_MAP = {
   bloodstrike: "bloodestrike1",
   bloodestrike1: "bloodestrike1",
 };
+const ALLOWED_ORIGINS = [
+  "https://vetashop.com.ar",
+  "https://www.vetashop.com.ar",
+  "https://vetashop.pages.dev",
+  "http://127.0.0.1:8099",
+  "http://localhost:8099",
+];
+
+export function clean(v, max = 120) {
+  return String(v ?? "").replace(/[\x00-\x1f\x7f]/g, " ").trim().slice(0, max);
+}
+export function isEmail(v){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) && v.length <= 120; }
+export function isPhone(v){ return /^[0-9+() \-]{6,25}$/.test(v); }
+export function isDigits(v, min, max){ return /^\d+$/.test(v) && v.length >= min && v.length <= max; }
 
 export function json(data, status = 200, extra = {}) {
   return new Response(JSON.stringify(data), {
@@ -17,8 +31,14 @@ export function json(data, status = 200, extra = {}) {
 }
 
 export function corsHeaders(request) {
-  const origin = request.headers.get("Origin") || "*";
-  return { "access-control-allow-origin": origin, "vary": "Origin", "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "Content-Type,Accept" };
+  const origin = request.headers.get("Origin") || "";
+  const allow = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  return { "access-control-allow-origin": allow, "vary": "Origin", "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "Content-Type,Accept" };
+}
+export function originOk(request) {
+  const origin = request.headers.get("Origin") || "";
+  if (!origin) return true; // same-origin/non-browser
+  return ALLOWED_ORIGINS.includes(origin);
 }
 
 export async function firuFetch(env, path) {
@@ -39,17 +59,20 @@ export async function firuFetch(env, path) {
 }
 
 export async function handleValidate(url, env) {
-  const game = (url.searchParams.get("game") || "").trim().toLowerCase();
-  const user_id = (url.searchParams.get("id") || url.searchParams.get("user_id") || "").trim();
-  const server_id = (url.searchParams.get("server") || url.searchParams.get("server_id") || "").trim();
+  const game = clean(url.searchParams.get("game"), 30).toLowerCase();
+  const user_id = clean(url.searchParams.get("id") || url.searchParams.get("user_id"), 20);
+  const server_id = clean(url.searchParams.get("server") || url.searchParams.get("server_id"), 20);
   if (!game || !user_id) return json({ ok: false, error: "missing_params" }, 400);
-  const firuGame = GAME_MAP[game] || game;
+  if (!GAME_MAP[game]) return json({ ok: false, error: "invalid_game" }, 400);
+  if (!/^\d{3,20}$/.test(user_id)) return json({ ok: false, error: "invalid_id" }, 400);
+  if (server_id && !/^\d{1,10}$/.test(server_id)) return json({ ok: false, error: "invalid_server" }, 400);
+  const firuGame = GAME_MAP[game];
   const params = new URLSearchParams({ user_id });
   if (server_id) params.set("server_id", server_id);
   const r = await firuFetch(env, `/games/${encodeURIComponent(firuGame)}/validate?${params}`);
   if (!r.ok) return json({ ok: false, error: "firushop_error", detail: r.data }, r.status);
   const d = r.data || {};
-  const username = String(d.username || d.nick || d.nickname || "").trim();
+  const username = clean(d.username || d.nick || d.nickname || "", 60);
   return json({ ok: true, valid: !!d.valid, nick: username, username, game, id: user_id, server: server_id });
 }
 
@@ -72,13 +95,13 @@ export async function sendMail(env, { to, subject, text }) {
     const data = await res.json().catch(() => ({}));
     return { ok: res.ok, provider: "resend", data };
   }
-  // MailChannels (free desde Cloudflare Workers/Pages)
+  const fromEmail = (from.match(/<([^>]+)>/) || [])[1] || (from.includes('@') ? from : 'no-reply@vetashop.com.ar');
   const mc = await fetch("https://api.mailchannels.net/tx/v1/send", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       personalizations: [{ to: [{ email: to }] }],
-      from: { email: (from.match(/<([^>]+)>/)||[])[1] || from, name: "VetaShop" },
+      from: { email: fromEmail, name: "VetaShop" },
       subject,
       content: [{ type: "text/plain", value: text }],
     }),

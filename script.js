@@ -894,11 +894,12 @@ function initOrderForm() {
     try {
       const endpoint = (CONFIG.notifyEndpoint || (CONFIG.verifyEndpoint ? CONFIG.verifyEndpoint.replace(/\/api\/validate.*/, '/api/order-notify') : '') || '/api/order-notify');
       fetch(endpoint, {
-        method:'POST', headers:{'Content-Type':'application/json'},
+        method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'},
         body: JSON.stringify({
-          name: fullName, dni, email, phone, country, payment,
+          name: (fullName||'').slice(0,80), dni:(dni||'').slice(0,20), email:(email||'').slice(0,120), phone:(phone||'').slice(0,30), country:(country||'').slice(0,40), payment:(payment||'').slice(0,60),
           game: game.name, region: region.label, pack: describeItem(item, region.groups[gi]),
-          price: fmtPrice(item.price, region.currency), id, server, nick
+          price: fmtPrice(item.price, region.currency), id:String(id).slice(0,20), server:String(server||'').slice(0,20), nick:String(nick||'').slice(0,60),
+          website: ($("#website")?.value || "").slice(0,20)
         })
       }).catch(()=>{});
     } catch(e) {}
