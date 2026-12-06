@@ -60,31 +60,25 @@ export async function handleGames(env) {
 }
 
 export async function sendMail(env, { to, subject, text }) {
-  const host = env.SMTP_HOST;
-  const port = Number(env.SMTP_PORT || 587);
-  const user = env.SMTP_USER;
-  const pass = env.SMTP_PASS;
-  const from = env.NOTIFY_FROM || user;
-  to = to || env.NOTIFY_TO || user;
-  if (!host || !user || !pass || !to) return { ok: false, error: "smtp_not_configured" };
-  // Cloudflare Workers don't support raw SMTP sockets. Use Resend/SMTP HTTP bridge if configured,
-  // else use MailChannels (free from CF Workers) as fallback.
+  const from = env.NOTIFY_FROM || env.SMTP_USER || 'VetaShop <onboarding@resend.dev>';
+  to = to || env.NOTIFY_TO || env.SMTP_USER;
+  if (!to) return { ok: false, error: "mail_not_configured" };
   if (env.RESEND_API_KEY) {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { "Authorization": `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env.NOTIFY_FROM || `VetaShop <onboarding@resend.dev>`, to: [to], subject, text }),
+      body: JSON.stringify({ from, to: [to], subject, text }),
     });
     const data = await res.json().catch(() => ({}));
-    return { ok: res.ok, data };
+    return { ok: res.ok, provider: "resend", data };
   }
-  // MailChannels send API (works from Cloudflare Workers)
+  // MailChannels (free desde Cloudflare Workers/Pages)
   const mc = await fetch("https://api.mailchannels.net/tx/v1/send", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       personalizations: [{ to: [{ email: to }] }],
-      from: { email: from, name: "VetaShop" },
+      from: { email: (from.match(/<([^>]+)>/)||[])[1] || from, name: "VetaShop" },
       subject,
       content: [{ type: "text/plain", value: text }],
     }),
