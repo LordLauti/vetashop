@@ -352,6 +352,14 @@ async function loadPromos() {
     if (j && j.games) window.__VETA_PROMOS = j.games;
   } catch (e) { /* fallback banners locales */ }
 }
+async function loadConfig() {
+  try {
+    const r = await fetch("assets/config.json?ts=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (j && typeof j === "object") Object.assign(CONFIG, j);
+  } catch (e) { /* same-origin /api/validate */ }
+}
 
 function gameShortName(name) {
   return ({ "Mobile Legends": "MLBB", "Free Fire": "Free Fire", "COD Mobile": "COD", "Blood Strike": "Blood" })[name] || name;
@@ -834,6 +842,7 @@ function initOrderForm() {
     clearNick(); setVerifyStatus("", verifyRule().hint); showToast("Datos borrados de este dispositivo.");
   });
 
+  loadConfig(); // carga endpoint de verificación (GitHub Pages -> tunnel)
   loadPromos().then(() => { renderTabs(); });
   applyProfile();
 
