@@ -1,0 +1,929 @@
+const CONFIG = {
+  brand: "VetaShop",
+  whatsapp: "5491124597726",
+  greeting: "Hola VetaShop! Quiero hacer una recarga.",
+  // Verificación real vía backend local (/api/validate -> FiruShop). No expone la API key.
+  verifyEndpoint: "/api/validate",
+};
+
+const CURRENCIES = {
+  ARS: { prefix: "$", suffix: " ARS", locale: "es-AR", decimals: 0 },
+  PYG: { prefix: "Gs ", locale: "es-PY", decimals: 0 },
+  USD: { prefix: "US$ ", locale: "es-AR", decimals: 2 },
+};
+
+const GAMES = [
+  {
+    id: "mlbb",
+    name: "Mobile Legends",
+    regions: [
+      {
+        id: "ar",
+        label: "Argentina",
+        currency: "ARS",
+        groups: [
+          {
+            name: "Pases y paquetes",
+            kind: "pass",
+            items: [
+              { name: "Pase Semanal", price: 3210 },
+              { name: "Pase Semanal x3", price: 9570 },
+              { name: "Pase VIP Básico", price: 6790 },
+              { name: "Pase VIP Plus", price: 13930 },
+              { name: "Pase Crepuscular", price: 13610 },
+              { name: "Paquete Élite Semanal", price: 1800 },
+              { name: "Paquete Épico Mensual", price: 9560 },
+            ],
+          },
+          {
+            name: "Diamantes",
+            kind: "diamond",
+            unit: "diamantes",
+            items: [
+              { qty: 95, price: 1750 },
+              { qty: 192, price: 3490 },
+              { qty: 288, price: 5230 },
+              { qty: 575, price: 10450, featured: true },
+              { qty: 971, price: 17400 },
+              { qty: 1494, price: 26100 },
+              { qty: 3064, price: 52190 },
+              { qty: 6210, price: 104370 },
+              { qty: 9274, price: 154500 },
+            ],
+          },
+          {
+            name: "Promo suministros",
+            kind: "diamond",
+            items: [
+              { name: "Pase Semanal x3", price: 9510 },
+              { name: "95 diamantes + 2 Pases", price: 8090 },
+              { name: "192 diamantes + 1 Pase", price: 6660 },
+            ],
+          },
+        ],
+      },
+      {
+        id: "py",
+        label: "Paraguay",
+        currency: "PYG",
+        groups: [
+          {
+            name: "Pases y paquetes",
+            kind: "pass",
+            items: [
+              { name: "Pase Semanal", price: 12000 },
+              { name: "Pase Semanal x3", price: 35000 },
+              { name: "Pase VIP Básico", price: 33000 },
+              { name: "Pase VIP Plus", price: 79000 },
+              { name: "Pase Crepuscular", price: 52000 },
+              { name: "Paquete Elite Semanal", price: 6000 },
+              { name: "Paquete Épico Mensual", price: 35000 },
+            ],
+          },
+          {
+            name: "Diamantes",
+            kind: "diamond",
+            unit: "diamantes",
+            items: [
+              { qty: 55, price: 6000 },
+              { qty: 86, price: 9000 },
+              { qty: 165, price: 18000 },
+              { qty: 172, price: 18000 },
+              { qty: 257, price: 27000 },
+              { qty: 565, price: 59000, featured: true },
+              { qty: 706, price: 73000 },
+              { qty: 1050, price: 110000 },
+              { qty: 1412, price: 146000 },
+              { qty: 2195, price: 214000 },
+              { qty: 3688, price: 369000 },
+              { qty: 5532, price: 556000 },
+              { qty: 9288, price: 924000 },
+            ],
+          },
+          {
+            name: "Promo suministros",
+            kind: "diamond",
+            items: [
+              { name: "Pase Semanal x3", price: 34000 },
+              { name: "55 diamantes + 2 Pases", price: 29000 },
+              { name: "86 diamantes + 2 Pases", price: 32000 },
+              { name: "165 diamantes + 1 Pase", price: 29000 },
+              { name: "172 diamantes + 1 Pase", price: 30000 },
+            ],
+          },
+        ],
+      },
+      {
+        id: "global",
+        label: "Global",
+        currency: "USD",
+        groups: [
+          {
+            name: "Pases y paquetes",
+            kind: "pass",
+            items: [
+              { name: "Pase Semanal", price: 1.8 },
+              { name: "Pase Semanal x3", price: 5.39 },
+              { name: "Pase VIP Básico", price: 5.15 },
+              { name: "Pase VIP Plus", price: 12.3 },
+              { name: "Pase Crepuscular", price: 8.14 },
+              { name: "Paquete Elite Semanal", price: 0.93 },
+              { name: "Paquete Épico Mensual", price: 5.38 },
+            ],
+          },
+          {
+            name: "Diamantes",
+            kind: "diamond",
+            unit: "diamantes",
+            items: [
+              { qty: 55, price: 0.97 },
+              { qty: 86, price: 1.46 },
+              { qty: 165, price: 2.77 },
+              { qty: 172, price: 2.88 },
+              { qty: 257, price: 4.23 },
+              { qty: 565, price: 9.16, featured: true },
+              { qty: 706, price: 11.38 },
+              { qty: 1050, price: 17.17 },
+              { qty: 1412, price: 22.77 },
+              { qty: 2195, price: 33.36 },
+              { qty: 3688, price: 57.44 },
+              { qty: 5532, price: 86.63 },
+              { qty: 9288, price: 143.94 },
+            ],
+          },
+          {
+            name: "Promo suministros",
+            kind: "diamond",
+            items: [
+              { name: "Pase Semanal x3", price: 5.37 },
+              { name: "55 diamantes + 2 Pases", price: 4.53 },
+              { name: "86 diamantes + 2 Pases", price: 5.01 },
+              { name: "165 diamantes + 1 Pase", price: 4.51 },
+              { name: "172 diamantes + 1 Pase", price: 4.62 },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "freefire",
+    name: "Free Fire",
+    regions: [
+      {
+        id: "ar",
+        label: "Argentina",
+        currency: "ARS",
+        groups: [
+          {
+            name: "Pases y paquetes",
+            kind: "pass",
+            items: [
+              { name: "Pase Semanal Básico", price: 1390 },
+              { name: "Pase Semanal", price: 5380 },
+              { name: "Pase Booyah", price: 7890 },
+              { name: "Pase Mensual", price: 24980 },
+            ],
+          },
+          {
+            name: "Diamantes",
+            kind: "diamond",
+            unit: "diamantes",
+            items: [
+              { qty: 110, price: 1420 },
+              { qty: 341, price: 4250 },
+              { qty: 572, price: 7090, featured: true },
+              { qty: 1166, price: 13260 },
+              { qty: 2398, price: 27500 },
+              { qty: 6160, price: 67890 },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "cod",
+    name: "COD Mobile",
+    regions: [
+      {
+        id: "ar",
+        label: "Argentina",
+        currency: "ARS",
+        groups: [
+          {
+            name: "Pases de batalla",
+            kind: "pass",
+            items: [
+              { name: "Battle Pass", price: 4390 },
+              { name: "Battle Pass Bundle", price: 8790 },
+            ],
+          },
+          {
+            name: "COD Points",
+            kind: "coin",
+            unit: "CP",
+            items: [
+              { qty: 420, price: 4690 },
+              { qty: 880, price: 9390, featured: true },
+              { qty: 1300, price: 13990 },
+              { qty: 2400, price: 23490 },
+              { qty: 5000, price: 46990 },
+              { qty: 7400, price: 69890 },
+              { qty: 10800, price: 98490 },
+              { qty: 15800, price: 144590 },
+              { qty: 21600, price: 193990 },
+              { qty: 32400, price: 288990 },
+              { qty: 54000, price: 476990 },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: "bloodstrike",
+    name: "Blood Strike",
+    regions: [
+      {
+        id: "ar",
+        label: "Argentina",
+        currency: "ARS",
+        groups: [
+          {
+            name: "Pases de batalla",
+            kind: "pass",
+            items: [
+              { name: "Strike Pass Elite", price: 6890 },
+              { name: "Strike Pass Premium", price: 15490 },
+            ],
+          },
+          {
+            name: "Oro",
+            kind: "coin",
+            unit: "Oro",
+            items: [
+              { qty: 105, price: 1490 },
+              { qty: 320, price: 4490 },
+              { qty: 540, price: 7490, featured: true },
+              { qty: 1100, price: 14890 },
+              { qty: 2260, price: 29590 },
+              { qty: 3360, price: 43990 },
+              { qty: 5800, price: 73990 },
+              { qty: 8060, price: 102490 },
+              { qty: 11600, price: 145990 },
+              { qty: 17400, price: 216990 },
+              { qty: 29000, price: 358990 },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+];
+
+
+const GAME_ICONS = {
+  mlbb: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 7 12 21l7.5-14L12 3Z"/><path d="M4.5 7h15M9 7l3 14 3-14"/></svg>`,
+  freefire: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c2.5 2.2 4 4.7 4 7.2A4 4 0 1 1 8 10c0-1.1.3-2.2.8-3.2C9.4 9 10.5 10.6 12 12c0-2.8 0-5.5 0-9Z"/><path d="M8.5 14.5c.7 1.8 2 3 3.5 3.5 1.5-.5 2.8-1.7 3.5-3.5"/></svg>`,
+  cod: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>`,
+  bloodstrike: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 4 14h7l-1 7 9-11h-7l1-7Z"/></svg>`,
+};
+const ICONS = {
+  diamond: `<svg class="pack-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h12l4 6-10 12L2 9Z" fill="currentColor" fill-opacity=".08"/><path d="M2 9h20"/><path d="M11 3 8 9l4 12 4-12-3-6"/></svg>`,
+  pass: `<svg class="pack-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3 10h18" stroke-dasharray="2 3"/></svg>`,
+  coin: `<svg class="pack-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.6"/></svg>`,
+};
+
+const QTY_FMT = new Intl.NumberFormat("es-AR");
+const PRICE_FMT = Object.fromEntries(
+  Object.entries(CURRENCIES).map(([code, cfg]) => [
+    code,
+    new Intl.NumberFormat(cfg.locale, { minimumFractionDigits: cfg.decimals, maximumFractionDigits: cfg.decimals }),
+  ])
+);
+
+const state = { game: GAMES[0].id, region: GAMES[0].regions[0].id, pack: null };
+const $ = (sel) => document.querySelector(sel);
+
+function fmtPrice(value, code) {
+  return CURRENCIES[code].prefix + PRICE_FMT[code].format(value) + (CURRENCIES[code].suffix || "");
+}
+
+function waLink(message) {
+  return `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(message)}`;
+}
+
+function currentGame() {
+  return GAMES.find((g) => g.id === state.game) || GAMES[0];
+}
+
+function currentRegion() {
+  const game = currentGame();
+  return game.regions.find((r) => r.id === state.region) || game.regions[0];
+}
+
+function describeItem(item, group) {
+  return item.qty != null ? `${QTY_FMT.format(item.qty)} ${group.unit}` : item.name;
+}
+
+function packCard(item, group, game, region, gi, ii) {
+  const isQty = item.qty != null;
+  const amount = isQty
+    ? `<div class="pack-amount"><span class="pack-qty">${QTY_FMT.format(item.qty)}</span><small>${group.unit}</small></div>`
+    : `<div class="pack-amount pack-amount-name"><span class="pack-qty">${item.name}</span></div>`;
+  return `<article class="pack ${item.featured ? "featured" : ""} reveal">
+    ${item.featured ? '<span class="pack-badge">Más elegido</span>' : ""}
+    <div class="pack-top">
+      <span class="pack-icon-wrap">${ICONS[group.kind] || ICONS.diamond}</span>
+      <span class="pack-type">${group.name}</span>
+    </div>
+    ${amount}
+    <div class="pack-price">${fmtPrice(item.price, region.currency)}</div>
+    <button type="button" class="btn btn-primary pack-pick" data-pick-game="${game.id}" data-pick-region="${region.id}" data-pick-group="${gi}" data-pick-item="${ii}">Elegir</button>
+  </article>`;
+}
+
+async function loadPromos() {
+  try {
+    const r = await fetch("assets/promos.json?ts=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    const j = await r.json();
+    if (j && j.games) window.__VETA_PROMOS = j.games;
+  } catch (e) { /* fallback banners locales */ }
+}
+
+function gameShortName(name) {
+  return ({ "Mobile Legends": "MLBB", "Free Fire": "Free Fire", "COD Mobile": "COD", "Blood Strike": "Blood" })[name] || name;
+}
+
+function renderTabs() {
+  const game = currentGame();
+  if (!game.regions.some((r) => r.id === state.region)) state.region = game.regions[0].id;
+
+  $("#game-tabs").innerHTML = GAMES.map(
+    (g) => `<button type="button" class="tab ${g.id === state.game ? "active" : ""}" data-game="${g.id}" role="tab" aria-selected="${g.id === state.game}" title="${g.name}">
+      <span class="game-tab-icon">${GAME_ICONS[g.id] || ICONS.diamond}</span>
+      <span class="game-tab-name">${gameShortName(g.name)}</span>
+    </button>`
+  ).join("");
+
+  const bannerTitle = document.getElementById("shop-banner-title");
+  const bannerSub = document.getElementById("shop-banner-sub");
+  const bannerImg = document.getElementById("shop-banner-img");
+  const banner = document.getElementById("shop-banner");
+  const GAME_BANNERS = {
+    mlbb: { img: "assets/mlbb-collab.webp", pos: "center 28%", sub: "Promo del momento (Avatar x MLBB / Bob Esponja). Recargás diamantes y pases por WhatsApp.", kicker: "Collab actual", title:"Mobile Legends" },
+    freefire: { img: "assets/ff-banner.jpg", pos: "center 25%", sub: "Collab del momento (Ben 10). Recargás diamantes y pases por WhatsApp.", kicker: "Collab actual", title:"Free Fire" },
+    cod: { img: "assets/cod-banner.jpg", pos: "center 35%", sub: "Temporada actual (S11 Winter Wasteland / Fallout). Recargás CP y pases por WhatsApp.", kicker: "Temporada actual", title:"Call of Duty: Mobile" },
+    bloodstrike: { img: "assets/bloodstrike-banner.png", pos: "center 35%", sub: "Collab/evento del momento (Tokyo Ghoul). Recargás oro y pases por WhatsApp.", kicker: "Evento actual", title:"Blood Strike" },
+  };
+  const b = (window.__VETA_PROMOS && window.__VETA_PROMOS[game.id]) || GAME_BANNERS[game.id] || GAME_BANNERS.mlbb;
+  const kicker = document.querySelector("#shop-banner .eyebrow");
+  if (bannerTitle) bannerTitle.textContent = b.title || game.name;
+  if (bannerSub) bannerSub.textContent = b.sub;
+  if (kicker) kicker.textContent = b.kicker || "Catálogo";
+  if (bannerImg) { bannerImg.src = b.img; bannerImg.alt = (b.title || game.name) + " promo"; bannerImg.style.objectPosition = b.pos || "center"; }
+  if (banner) banner.dataset.game = game.id;
+
+
+  const regionRow = $("#region-tabs");
+  if (game.regions.length > 1) {
+    regionRow.style.display = "";
+    regionRow.innerHTML = game.regions.map(
+      (r) => `<button type="button" class="tab ${r.id === state.region ? "active" : ""}" data-region="${r.id}" role="tab" aria-selected="${r.id === state.region}">${r.label}</button>`
+    ).join("");
+  } else {
+    regionRow.style.display = "none";
+    regionRow.innerHTML = "";
+  }
+}
+
+function observeReveal(root) {
+  const items = Array.from(root.querySelectorAll(".reveal")).filter((el) => !el.classList.contains("visible"));
+  if (!("IntersectionObserver" in window)) {
+    items.forEach((el) => el.classList.add("visible"));
+    return;
+  }
+  const io = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const el = entry.target;
+        const siblings = Array.from(el.parentElement.children).filter((c) => c.classList.contains("reveal"));
+        const idx = Math.max(0, siblings.indexOf(el));
+        el.style.transitionDelay = `${Math.min(idx * 45, 300)}ms`;
+        el.classList.add("visible");
+        io.unobserve(el);
+      });
+    },
+    { threshold: 0.1, rootMargin: "0px 0px -30px 0px" }
+  );
+  items.forEach((el) => io.observe(el));
+}
+
+function renderCatalog() {
+  const game = currentGame();
+  const region = currentRegion();
+  const grid = $("#packs-grid");
+  grid.innerHTML = region.groups
+    .map(
+      (group, gi) => `<div class="pack-group">
+        <div class="group-head">
+          <h3>${group.name}</h3>
+          <span>${group.items.length} ${group.items.length === 1 ? "opción" : "opciones"}</span>
+        </div>
+        <div class="group-grid">
+          ${group.items.map((item, ii) => packCard(item, group, game, region, gi, ii)).join("")}
+        </div>
+      </div>`
+    )
+    .join("");
+  observeReveal(grid);
+}
+
+function fillForm() {
+  const game = currentGame();
+  const region = currentRegion();
+
+  $("#order-game").innerHTML = GAMES.map(
+    (g) => `<option value="${g.id}" ${g.id === state.game ? "selected" : ""}>${g.name}</option>`
+  ).join("");
+
+  $("#order-region").innerHTML = game.regions.map(
+    (r) => `<option value="${r.id}" ${r.id === state.region ? "selected" : ""}>${r.label} (${r.currency})</option>`
+  ).join("");
+
+  const packSelect = $("#order-pack");
+  packSelect.innerHTML = region.groups
+    .map((group, gi) =>
+      group.items
+        .map((item, ii) => {
+          const value = `${gi}:${ii}`;
+          const label = `${group.name} · ${describeItem(item, group)} — ${fmtPrice(item.price, region.currency)}`;
+          return `<option value="${value}">${label}</option>`;
+        })
+        .join("")
+    )
+    .join("");
+
+  const target = state.pack ? `${state.pack.gi}:${state.pack.ii}` : "";
+  if (target && packSelect.querySelector(`option[value="${target}"]`)) {
+    packSelect.value = target;
+  } else if (packSelect.options.length) {
+    const [gi, ii] = packSelect.value.split(":").map(Number);
+    state.pack = { gi, ii };
+  } else {
+    state.pack = null;
+  }
+}
+
+function syncCountryFromRegion() {
+  const region = currentRegion();
+  const country = $("#order-country");
+  if (!country) return;
+  const map = { ar: "Argentina", py: "Paraguay", global: "Otro país" };
+  country.value = map[region.id] || region.label || "Argentina";
+}
+function syncPaymentOptions() {
+  const region = currentRegion();
+  const select = $("#order-payment");
+  if (!select) return;
+  const prev = select.value;
+  const opts = (region && region.currency === "ARS") ? ["ARS (transferencia / MercadoPago)", "USDT (Binance)"]
+    : (region && region.currency === "PYG") ? ["PYG (pago local)", "USDT (Binance)"]
+    : (region && region.currency === "USD") ? ["USD", "USDT (Binance)"] : ["A coordinar por WhatsApp"];
+  select.innerHTML = opts.map((o) => `<option value="${o}">${o}</option>`).join("");
+  if (opts.includes(prev)) select.value = prev;
+}
+function track(){ /* analytics pendiente */ }
+
+function refresh() {
+  syncUrl();
+  renderTabs();
+  renderCatalog();
+  fillForm();
+  syncCountryFromRegion();
+  syncPaymentOptions();
+}
+
+function syncUrl() {
+  const params = new URLSearchParams();
+  params.set("game", state.game);
+  if (currentGame().regions.length > 1) params.set("region", state.region);
+  history.replaceState(null, "", `${window.location.pathname}?${params}`);
+}
+
+function initTabs() {
+  $("#game-tabs").addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-game]");
+    if (!btn || btn.dataset.game === state.game) return;
+    state.game = btn.dataset.game;
+    state.region = currentGame().regions[0].id;
+    state.pack = null;
+    refresh();
+  });
+
+  $("#region-tabs").addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-region]");
+    if (!btn || btn.dataset.region === state.region) return;
+    state.region = btn.dataset.region;
+    state.pack = null;
+    refresh();
+  });
+}
+
+function wireLinks() {
+  const hero = `${CONFIG.greeting} Quiero ver los packs disponibles.`;
+  const custom = `${CONFIG.greeting} Necesito un pack que no está en la lista.`;
+  $("#hero-wa").href = waLink(hero);
+  $("#footer-wa").href = waLink(hero);
+  $("#wa-float").href = waLink(hero);
+  $("#custom-wa").href = waLink(custom);
+}
+
+function initNav() {
+  const nav = document.querySelector(".nav");
+  const onScroll = () => nav.classList.toggle("scrolled", window.scrollY > 24);
+  onScroll();
+  window.addEventListener("scroll", onScroll, { passive: true });
+}
+
+let toastTimer;
+
+function showToast(message) {
+  const toast = $("#toast");
+  if (!toast) return;
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+}
+
+function scrollToOrder() {
+  const section = $("#pedido");
+  if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(() => {
+    const input = $("#order-id");
+    if (input) input.focus({ preventScroll: true });
+  }, 500);
+}
+
+function initPackPicks() {
+  document.addEventListener("click", (event) => {
+    const card = event.target.closest(".pack[data-pick-game], .pack [data-pick-game]");
+    const btn = event.target.closest("[data-pick-game]") || (event.target.closest(".pack") && event.target.closest(".pack").querySelector("[data-pick-game]"));
+    const pick = event.target.closest("[data-pick-game]");
+    const pack = event.target.closest(".pack");
+    const target = pick || (pack ? pack.querySelector("[data-pick-game]") : null);
+    if (!target) return;
+    if (event.target.closest("a, input, select, textarea, label")) return;
+    state.game = target.dataset.pickGame;
+    state.region = target.dataset.pickRegion;
+    state.pack = { gi: Number(target.dataset.pickGroup), ii: Number(target.dataset.pickItem) };
+    refresh();
+    scrollToOrder();
+    showToast("Pack seleccionado. Completá tu ID y server.");
+  });
+}
+
+function initOrderForm() {
+  const VERIFY = {
+    mlbb: { label: "Mobile Legends", id: [5, 12], server: [2, 6], serverLabel: "Server / Zone ID", idPh: "Ej: 123456789", serverPh: "Ej: 2001", needServer: true, hint: "ID + Server (Zone ID). Ambos numéricos, como aparecen en el perfil del juego." },
+    freefire: { label: "Free Fire", id: [5, 12], server: null, serverLabel: "Server (no aplica)", idPh: "Ej: 123456789", serverPh: "No aplica", needServer: false, hint: "ID numérico (Player ID)." },
+    cod: { label: "COD Mobile", id: [5, 20], server: null, serverLabel: "Server (no aplica)", idPh: "Ej: 1234567890", serverPh: "No aplica", needServer: false, hint: "UID numérico." },
+    bloodstrike: { label: "Blood Strike", id: [5, 20], server: null, serverLabel: "Server (no aplica)", idPh: "Ej: 12345678", serverPh: "No aplica", needServer: false, hint: "ID numérico (User ID)." },
+  };
+
+  const PAYMENT_OPTIONS = {
+    AR: ["ARS (transferencia / MercadoPago)", "USDT (Binance)"],
+    PY: ["PYG (pago local)", "USDT (Binance)"],
+    GLOBAL: ["USD", "USDT (Binance)"],
+  };
+
+  function verifyRule() { return VERIFY[state.game] || { id: [4, 20], server: [2, 8], serverLabel: "Server (si aplica)", idPh: "Tu ID", serverPh: "Server", needServer: false, hint: "Ingresá tu ID para verificar el formato." }; }
+
+  function setVerifyStatus(kind, text) {
+    const el = $("#verify-status");
+    if (!el) return;
+    el.className = "verify-status " + (kind || "");
+    el.textContent = text;
+  }
+
+  function paymentOptionsForRegion(region) {
+    if (!region) return ["A coordinar por WhatsApp"];
+    if (region.currency === "ARS") return PAYMENT_OPTIONS.AR;
+    if (region.currency === "PYG") return PAYMENT_OPTIONS.PY;
+    if (region.currency === "USD") return PAYMENT_OPTIONS.GLOBAL;
+    return ["A coordinar por WhatsApp"];
+  }
+
+  function syncPaymentOptions() {
+    const region = currentRegion();
+    const select = $("#order-payment");
+    const prev = select.value;
+    const opts = paymentOptionsForRegion(region);
+    select.innerHTML = opts.map((o) => `<option value="${o}">${o}</option>`).join("");
+    if (opts.includes(prev)) select.value = prev;
+  }
+
+  function syncCountryFromRegion() {
+    const region = currentRegion();
+    const country = $("#order-country");
+    if (!country) return;
+    const map = { ar: "Argentina", py: "Paraguay", global: "Otro país" };
+    country.value = map[region.id] || region.label || "Argentina";
+  }
+
+  function clearNick() {
+    const nick = $("#order-nick");
+    const box = $("#nick-box");
+    const display = $("#nick-display");
+    if (nick) { nick.value = ""; nick.dataset.verified = ""; }
+    if (display) display.textContent = "";
+    if (box) box.style.display = "none";
+  }
+
+  function applyVerifyUi() {
+    const r = verifyRule();
+    const serverWrap = $("#server-wrap");
+    const server = $("#order-server");
+    const id = $("#order-id");
+    id.placeholder = r.idPh;
+    server.placeholder = r.serverPh;
+    serverWrap.childNodes[0].textContent = r.serverLabel + "\n              ";
+    server.required = !!r.needServer;
+    server.disabled = r.server === null;
+    server.value = r.server === null ? "" : server.value;
+    serverWrap.style.opacity = r.server === null ? "0.55" : "";
+    clearNick();
+    setVerifyStatus("", r.hint);
+  }
+
+  function validatePlayerData(showToastOnError) {
+    const r = verifyRule();
+    const id = $("#order-id").value.trim();
+    const server = $("#order-server").value.trim();
+    const idOk = /^\d+$/.test(id) && id.length >= r.id[0] && id.length <= r.id[1];
+    const serverOk = r.server === null || !server || (/^\d+$/.test(server) && server.length >= r.server[0] && server.length <= r.server[1]);
+    const serverMissing = r.needServer && !server;
+
+    if (!id) {
+      setVerifyStatus("warn", "Ingresá tu ID de jugador.");
+      if (showToastOnError) { showToast("Ingresá tu ID de jugador."); $("#order-id").focus(); }
+      return { ok: false, reason: "id-missing" };
+    }
+    if (!idOk) {
+      const msg = `El ID debe ser numérico y tener entre ${r.id[0]} y ${r.id[1]} dígitos.`;
+      setVerifyStatus("err", msg);
+      if (showToastOnError) { showToast(msg); $("#order-id").focus(); }
+      return { ok: false, reason: "id-invalid" };
+    }
+    if (serverMissing) {
+      const msg = "Ingresá el server/zone ID para este juego.";
+      setVerifyStatus("err", msg);
+      if (showToastOnError) { showToast(msg); $("#order-server").focus(); }
+      return { ok: false, reason: "server-missing" };
+    }
+    if (!serverOk) {
+      const msg = `El server debe ser numérico y tener entre ${r.server[0]} y ${r.server[1]} dígitos.`;
+      setVerifyStatus("err", msg);
+      if (showToastOnError) { showToast(msg); $("#order-server").focus(); }
+      return { ok: false, reason: "server-invalid" };
+    }
+    return { ok: true };
+  }
+
+  async function lookupNick() {
+    const check = validatePlayerData(true);
+    if (!check.ok) return false;
+    const game = currentGame();
+    const region = currentRegion();
+    const id = $("#order-id").value.trim();
+    const server = $("#order-server").value.trim();
+    const nickInput = $("#order-nick");
+
+    if (!CONFIG.verifyEndpoint) {
+      setVerifyStatus("warn", "Falta conectar la verificación en el servidor.");
+      nickInput.value = "";
+      nickInput.dataset.verified = "";
+      const box = document.getElementById('nick-box'); const disp=document.getElementById('nick-display');
+      if (disp) disp.textContent=''; if (box) box.style.display='none';
+      return false;
+    }
+
+    setVerifyStatus("pending", "Verificando cuenta...");
+    try {
+      const url = new URL(CONFIG.verifyEndpoint, window.location.href);
+      url.searchParams.set("game", game.id);
+      url.searchParams.set("region", region.id);
+      url.searchParams.set("id", id);
+      if (server) url.searchParams.set("server", server);
+      const res = await fetch(url.toString(), { headers: { "Accept": "application/json" } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = (data && (data.message || data.error)) || ("http-" + res.status);
+        throw new Error(msg);
+      }
+      const nick = (data.nick || data.nickname || data.username || data.name || "").toString().trim();
+      const valid = data.valid !== false && (!!nick || data.valid === true);
+      if (!valid || !nick) {
+        nickInput.value = "";
+        nickInput.dataset.verified = "";
+        const box = document.getElementById('nick-box'); const disp=document.getElementById('nick-display');
+        if (disp) disp.textContent=''; if (box) box.style.display='none';
+        setVerifyStatus("err", "No encontramos esa cuenta. Revisá ID/server.");
+        return false;
+      }
+      nickInput.value = nick;
+      nickInput.dataset.verified = "1";
+      const box = document.getElementById('nick-box'); const disp=document.getElementById('nick-display');
+      if (disp) disp.textContent = nick;
+      if (box) box.style.display = 'block';
+      setVerifyStatus("ok", `Cuenta encontrada: ${nick}`);
+      return true;
+    } catch (_err) {
+      nickInput.value = "";
+      nickInput.dataset.verified = "";
+      const box = document.getElementById('nick-box'); const disp=document.getElementById('nick-display');
+      if (disp) disp.textContent=''; if (box) box.style.display='none';
+      const msg = (_err && _err.message && _err.message !== 'Failed to fetch') ? `No se pudo verificar: ${_err.message}` : "No se pudo verificar esa cuenta. Revisá ID/server o intentá de nuevo.";
+      setVerifyStatus("err", msg);
+      return false;
+    }
+  }
+
+  $("#order-game").addEventListener("change", (event) => {
+    state.game = event.target.value;
+    const game = currentGame();
+    if (!game.regions.some((r) => r.id === state.region)) state.region = game.regions[0].id;
+    state.pack = null;
+    renderTabs();
+    renderCatalog();
+    fillForm();
+    syncCountryFromRegion();
+    syncPaymentOptions();
+    applyVerifyUi();
+  });
+
+  $("#order-region").addEventListener("change", (event) => {
+    state.region = event.target.value;
+    state.pack = null;
+    renderTabs();
+    renderCatalog();
+    fillForm();
+    syncCountryFromRegion();
+    syncPaymentOptions();
+    clearNick();
+    setVerifyStatus("", verifyRule().hint);
+  });
+
+  $("#order-pack").addEventListener("change", (event) => {
+    const [gi, ii] = event.target.value.split(":").map(Number);
+    state.pack = { gi, ii };
+  });
+
+  const PROFILE_KEY = "vetashop_profile_v1";
+  function loadProfile() {
+    try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || "{}") || {}; } catch { return {}; }
+  }
+  function saveProfile() {
+    const data = {
+      name: $("#profile-name")?.value.trim() || "",
+      dni: $("#profile-dni")?.value.trim() || "",
+      email: $("#profile-email")?.value.trim() || "",
+      phone: $("#profile-phone")?.value.trim() || "",
+      game: state.game,
+      region: state.region,
+      id: $("#order-id")?.value.trim() || "",
+      server: $("#order-server")?.value.trim() || "",
+      payment: $("#order-payment")?.value || "",
+    };
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(data));
+  }
+  function applyProfile() {
+    const d = loadProfile();
+    if ($("#profile-name")) $("#profile-name").value = d.name || "";
+    if ($("#profile-dni")) $("#profile-dni").value = d.dni || "";
+    if ($("#profile-email")) $("#profile-email").value = d.email || "";
+    if ($("#profile-phone")) $("#profile-phone").value = d.phone || "";
+    if (d.game && GAMES.some(g => g.id === d.game)) state.game = d.game;
+    const game = currentGame();
+    if (d.region && game.regions.some(r => r.id === d.region)) state.region = d.region;
+    refresh();
+    if ($("#order-id") && d.id) $("#order-id").value = d.id;
+    if ($("#order-server") && d.server) $("#order-server").value = d.server;
+    if ($("#order-payment") && d.payment && [...$("#order-payment").options].some(o => o.value === d.payment)) $("#order-payment").value = d.payment;
+    applyVerifyUi();
+  }
+
+  $("#verify-btn").addEventListener("click", async () => {
+    const ok = await lookupNick();
+    if (ok) showToast("Nick verificado.");
+    saveProfile();
+  });
+  $("#order-id").addEventListener("input", () => { clearNick(); if ($("#order-id").value.trim()) validatePlayerData(false); else setVerifyStatus("", verifyRule().hint); saveProfile(); });
+  $("#order-server").addEventListener("input", () => { clearNick(); if ($("#order-server").value.trim() || $("#order-id").value.trim()) validatePlayerData(false); saveProfile(); });
+  ["profile-name","profile-dni","profile-email","profile-phone","order-payment","order-pack"].forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    el.addEventListener("input", saveProfile); el.addEventListener("change", saveProfile);
+  });
+  $("#profile-clear")?.addEventListener("click", () => {
+    localStorage.removeItem(PROFILE_KEY);
+    ["profile-name","profile-dni","profile-email","profile-phone","order-id","order-server","order-nick"].forEach(id => { const el=document.getElementById(id); if(el) el.value=""; });
+    clearNick(); setVerifyStatus("", verifyRule().hint); showToast("Datos borrados de este dispositivo.");
+  });
+
+  loadPromos().then(() => { renderTabs(); });
+  applyProfile();
+
+  $("#order-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const check = validatePlayerData(true);
+    if (!check.ok) return;
+    const nickInput = $("#order-nick");
+    if (CONFIG.verifyEndpoint && nickInput.dataset.verified !== "1") {
+      const ok = await lookupNick();
+      if (!ok) return;
+    }
+    const id = $("#order-id").value.trim();
+
+    const game = currentGame();
+    const region = currentRegion();
+    const [gi, ii] = $("#order-pack").value.split(":").map(Number);
+    const item = region.groups[gi]?.items[ii];
+    if (!item) return;
+
+    const lines = [
+      `Hola VetaShop! Quiero hacer una recarga.`,
+      "",
+      `Juego: ${game.name}`,
+      `País/servidor: ${region.label}`,
+      `Pack: ${describeItem(item, region.groups[gi])}`,
+      `Precio: ${fmtPrice(item.price, region.currency)}`,
+      `ID: ${id}`,
+    ];
+    const server = $("#order-server").value.trim();
+    const nick = nickInput.value.trim();
+    const country = $("#order-country").value.trim();
+    const payment = $("#order-payment").value;
+    const fullName = $("#profile-name")?.value.trim();
+    const dni = $("#profile-dni")?.value.trim();
+    const email = $("#profile-email")?.value.trim();
+    const phone = $("#profile-phone")?.value.trim();
+    if (server) lines.push(`Server: ${server}`);
+    if (nick) lines.push(`Nick: ${nick}`);
+    if (fullName) lines.push(`Nombre: ${fullName}`);
+    if (dni) lines.push(`DNI: ${dni}`);
+    if (email) lines.push(`Email: ${email}`);
+    if (phone) lines.push(`Número: ${phone}`);
+    if (country) lines.push(`País: ${country}`);
+    lines.push(`Moneda/pago: ${payment}`);
+    saveProfile();
+
+    track("submit_order", { game: game.id, region: region.id, price: item.price, currency: region.currency });
+    window.open(waLink(lines.join("\n")), "_blank", "noopener");
+    showToast("Abriendo WhatsApp con tu pedido…");
+  });
+
+}
+
+function initTilt() {
+  if (!window.matchMedia("(pointer: fine)").matches) return;
+  const visual = document.querySelector(".hero-visual");
+  if (!visual) return;
+  const gem = visual.querySelector(".gem");
+  visual.addEventListener("mousemove", (event) => {
+    const rect = visual.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width - 0.5;
+    const y = (event.clientY - rect.top) / rect.height - 0.5;
+    gem.style.transform = `rotateY(${x * 16}deg) rotateX(${-y * 16}deg) translateY(-6px)`;
+  });
+  visual.addEventListener("mouseleave", () => {
+    gem.style.transform = "";
+  });
+}
+
+function initFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const game = GAMES.find((g) => g.id === params.get("game"));
+  if (!game) return;
+  state.game = game.id;
+  const region = game.regions.find((r) => r.id === params.get("region"));
+  state.region = region ? region.id : game.regions[0].id;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  initFromUrl();
+  renderTabs();
+  renderCatalog();
+  fillForm();
+  initTabs();
+  initOrderForm();
+  initPackPicks();
+  wireLinks();
+  initNav();
+  initTilt();
+  observeReveal(document);
+  $("#year").textContent = new Date().getFullYear();
+});

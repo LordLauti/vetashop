@@ -1,0 +1,34 @@
+{
+  "updated": "2026-12-06",
+  "note": "Editá este archivo para cambiar banners/kickers/imágenes sin tocar código. Para que cambie \"solo\": actualizá este JSON (o la imagen apuntada) y la web lo toma al recargar.",
+  "games": {
+    "mlbb": {
+      "title": "Mobile Legends",
+      "kicker": "Collab actual",
+      "sub": "Promo del momento (Avatar x MLBB / Bob Esponja). Recargás diamantes y pases por WhatsApp.",
+      "img": "assets/mlbb-collab.webp",
+      "pos": "center 28%"
+    },
+    "freefire": {
+      "title": "Free Fire",
+      "kicker": "Collab actual",
+      "sub": "Collab del momento (Ben 10). Recargás diamantes y pases por WhatsApp.",
+      "img": "assets/ff-banner.jpg",
+      "pos": "center 25%"
+    },
+    "cod": {
+      "title": "Call of Duty: Mobile",
+      "kicker": "Temporada actual",
+      "sub": "Temporada actual (S10 7th Anniversary). Recargás CP y pases por WhatsApp.",
+      "img": "assets/cod-banner.jpg",
+      "pos": "center 35%"
+    },
+    "bloodstrike": {
+      "title": "Blood Strike",
+      "kicker": "Evento actual",
+      "sub": "Collab/evento del momento (Tokyo Ghoul). Recargás oro y pases por WhatsApp.",
+      "img": "assets/bloodstrike-banner.png",
+      "pos": "center 35%"
+    }
+  }
+}
