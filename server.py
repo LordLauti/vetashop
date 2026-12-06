@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 import json
 import os
+import smtplib
+import ssl
+from email.message import EmailMessage
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 from urllib.request import Request, urlopen
@@ -10,6 +13,30 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("PORT", "8099"))
 FIRU_BASE = os.environ.get("FIRUSHOP_BASE_URL", "https://firushop.com.ar/api/v1").rstrip("/")
 FIRU_KEY = os.environ.get("FIRUSHOP_API_KEY", "")
+SMTP_HOST = os.environ.get("SMTP_HOST", "")
+SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
+SMTP_USER = os.environ.get("SMTP_USER", "")
+SMTP_PASS = os.environ.get("SMTP_PASS", "")
+NOTIFY_FROM = os.environ.get("NOTIFY_FROM", SMTP_USER)
+NOTIFY_TO = os.environ.get("NOTIFY_TO", SMTP_USER)
+PUBLIC_SITE = os.environ.get("PUBLIC_SITE", "https://lordlauti.github.io/vetashop/")
+
+
+def send_mail(subject, body, to_addr=None):
+    to_addr = to_addr or NOTIFY_TO
+    if not (SMTP_HOST and SMTP_USER and SMTP_PASS and to_addr):
+        return False, "smtp_not_configured"
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = NOTIFY_FROM
+    msg["To"] = to_addr
+    msg.set_content(body)
+    ctx = ssl.create_default_context()
+    with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=20) as s:
+        s.starttls(context=ctx)
+        s.login(SMTP_USER, SMTP_PASS)
+        s.send_message(msg)
+    return True, "sent"
 
 
 def json_bytes(obj, status=200):
@@ -46,12 +73,18 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         if parsed.path == "/api/health":
-            return self._send_json(200, {"ok": True, "firuConfigured": bool(FIRU_KEY)})
+            return self._send_json(200, {"ok": True, "firuConfigured": bool(FIRU_KEY), "mailConfigured": bool(SMTP_HOST and SMTP_USER and SMTP_PASS)})
         if parsed.path == "/api/validate":
             return self.handle_validate(parsed)
         if parsed.path == "/api/games":
             return self.handle_games()
         return super().do_GET()
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/order-notify":
+            return self.handle_order_notify()
+        return self._send_json(404, {"ok": False, "error": "not_found"})
 
     def log_message(self, fmt, *args):
         # keep concise logs
@@ -136,6 +169,83 @@ class Handler(SimpleHTTPRequestHandler):
             "id": user_id,
             "server": server_id,
         })
+
+    def handle_order_notify(self):
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            raw = self.rfile.read(length) if length else b"{}"
+            data = json.loads(raw.decode() or "{}")
+        except Exception:
+            return self._send_json(400, {"ok": False, "error": "bad_json"})
+        # campos esperados
+        name = str(data.get("name") or "").strip()
+        email = str(data.get("email") or "").strip()
+        phone = str(data.get("phone") or "").strip()
+        dni = str(data.get("dni") or "").strip()
+        game = str(data.get("game") or "").strip()
+        region = str(data.get("region") or "").strip()
+        pack = str(data.get("pack") or "").strip()
+        price = str(data.get("price") or "").strip()
+        player_id = str(data.get("id") or "").strip()
+        server = str(data.get("server") or "").strip()
+        nick = str(data.get("nick") or "").strip()
+        payment = str(data.get("payment") or "").strip()
+        country = str(data.get("country") or "").strip()
+
+        if not (game and pack and player_id):
+            return self._send_json(400, {"ok": False, "error": "missing_fields"})
+
+        body = f"""Nuevo pedido (VetaShop)
+
+Juego: {game}
+País/región: {region}
+Pack: {pack}
+Precio: {price}
+ID jugador: {player_id}
+Server: {server}
+Nick verificado: {nick}
+
+Cliente
+Nombre: {name}
+DNI: {dni}
+Email: {email}
+Teléfono: {phone}
+País: {country}
+Pago: {payment}
+
+Origen: {PUBLIC_SITE}
+"""
+        try:
+            ok, msg = send_mail(f"Nuevo pedido VetaShop - {game} - {pack}", body, NOTIFY_TO)
+        except Exception as e:
+            return self._send_json(500, {"ok": False, "error": "mail_error", "message": str(e)})
+
+        # confirmación al cliente (best-effort)
+        customer_sent = False
+        if ok and email and "@" in email:
+            try:
+                cbody = f"""Hola {name or ''}!
+
+Recibimos tu pedido en VetaShop.
+
+Juego: {game}
+Pack: {pack}
+Precio: {price}
+ID: {player_id} {('('+server+')') if server else ''}
+Nick: {nick}
+
+En breve te atendemos por WhatsApp para coordinar el pago y la entrega.
+Gracias por tu compra.
+
+VetaShop
+{PUBLIC_SITE}
+"""
+                send_mail("Recibimos tu pedido - VetaShop", cbody, email)
+                customer_sent = True
+            except Exception:
+                customer_sent = False
+
+        return self._send_json(200 if ok else 500, {"ok": ok, "mail": msg, "customerMail": customer_sent})
 
 
 if __name__ == "__main__":

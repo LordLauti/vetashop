@@ -891,6 +891,18 @@ function initOrderForm() {
     saveProfile();
 
     track("submit_order", { game: game.id, region: region.id, price: item.price, currency: region.currency });
+    // notificación interna (best-effort; no bloquea WhatsApp)
+    try {
+      const endpoint = (CONFIG.notifyEndpoint || (CONFIG.verifyEndpoint ? CONFIG.verifyEndpoint.replace(/\/api\/validate.*/, '/api/order-notify') : '') || '/api/order-notify');
+      fetch(endpoint, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          name: fullName, dni, email, phone, country, payment,
+          game: game.name, region: region.label, pack: describeItem(item, region.groups[gi]),
+          price: fmtPrice(item.price, region.currency), id, server, nick
+        })
+      }).catch(()=>{});
+    } catch(e) {}
     window.open(waLink(lines.join("\n")), "_blank", "noopener");
     showToast("Abriendo WhatsApp con tu pedido…");
   });
