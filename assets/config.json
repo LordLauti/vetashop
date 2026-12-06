@@ -1,4 +1,4 @@
 {
-  "verifyEndpoint": "https://approval-homework-midlands-islands.trycloudflare.com/api/validate",
-  "notifyEndpoint": "https://approval-homework-midlands-islands.trycloudflare.com/api/order-notify"
+  "verifyEndpoint": "/api/validate",
+  "notifyEndpoint": "/api/order-notify"
 }
