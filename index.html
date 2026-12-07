@@ -169,11 +169,11 @@
           </ul>
         </div>
         <form class="order-form reveal" id="order-form">
-          <details class="profile-box" id="profile-box">
+          <details class="profile-box" id="profile-box" open>
             <summary class="profile-head">
               <div>
                 <strong>Mis datos</strong>
-                <span>Opcional: se guardan en este dispositivo para completar más rápido.</span>
+                <span>Tu email es necesario para la confirmación. El resto es opcional y se guarda en este dispositivo.</span>
               </div>
               <span class="profile-toggle">Abrir</span>
             </summary>
@@ -187,8 +187,8 @@
                 </label>
               </div>
               <div class="field-row">
-                <label>Email
-                  <input id="profile-email" type="email" placeholder="tu@email.com" autocomplete="email" required>
+                <label>Email (para confirmación)
+                  <input id="profile-email" type="email" placeholder="tu@email.com" autocomplete="email">
                 </label>
                 <label>Número
                   <input id="profile-phone" placeholder="WhatsApp / teléfono" inputmode="tel" autocomplete="tel">
