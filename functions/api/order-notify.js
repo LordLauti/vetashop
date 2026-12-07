@@ -39,6 +39,7 @@ export async function onRequestPost({ request, env }) {
   const nick = clean(data.nick, 60);
   const payment = clean(data.payment, 60);
   const country = clean(data.country, 40);
+  const creatorCode = clean(data.creatorCode, 40);
 
   if (!game || !pack || !player_id) return json({ ok: false, error: 'missing_fields' }, 400, ch);
   if (!/^\d{3,20}$/.test(player_id)) return json({ ok:false, error:'invalid_id' }, 400, ch);
@@ -46,11 +47,12 @@ export async function onRequestPost({ request, env }) {
   if (email && !isEmail(email)) return json({ ok:false, error:'invalid_email' }, 400, ch);
   if (phone && !isPhone(phone)) return json({ ok:false, error:'invalid_phone' }, 400, ch);
   if (dni && !/^[0-9A-Za-z.\- ]{4,20}$/.test(dni)) return json({ ok:false, error:'invalid_dni' }, 400, ch);
+  if (creatorCode && !/^[0-9A-Za-z._\- ]{2,40}$/.test(creatorCode)) return json({ ok:false, error:'invalid_creator_code' }, 400, ch);
   const allowedGames = ['Mobile Legends','Free Fire','COD Mobile','Blood Strike','mlbb','freefire','cod','bloodstrike'];
   if (!allowedGames.some(g => game.toLowerCase().includes(g.toLowerCase().split(' ')[0]))) { /* allow but keep cleaned */ }
 
   const site = env.PUBLIC_SITE || 'https://vetashop.com.ar';
-  const body = `Nuevo pedido (VetaShop)\n\nJuego: ${game}\nPaís/región: ${region}\nPack: ${pack}\nPrecio: ${price}\nID jugador: ${player_id}\nServer: ${server}\nNick verificado: ${nick}\n\nCliente\nNombre: ${name}\nDNI: ${dni}\nEmail: ${email}\nTeléfono: ${phone}\nPaís: ${country}\nPago: ${payment}\n\nOrigen: ${site}\nIP: ${ip}\n`;
+  const body = `Nuevo pedido (VetaShop)\n\nJuego: ${game}\nPaís/región: ${region}\nPack: ${pack}\nPrecio: ${price}\nID jugador: ${player_id}\nServer: ${server}\nNick verificado: ${nick}\n\nCliente\nNombre: ${name}\nDNI: ${dni}\nEmail: ${email}\nTeléfono: ${phone}\nPaís: ${country}\nPago: ${payment}\nCódigo creador/caster: ${creatorCode}\n\nOrigen: ${site}\nIP: ${ip}\n`;
   let ok=false, mail='not_sent', customerMail=false;
   let detail;
   try {

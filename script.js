@@ -801,6 +801,7 @@ function initOrderForm() {
       dni: $("#profile-dni")?.value.trim() || "",
       email: $("#profile-email")?.value.trim() || "",
       phone: $("#profile-phone")?.value.trim() || "",
+      creatorCode: $("#order-creator-code")?.value.trim() || "",
       game: state.game,
       region: state.region,
       id: $("#order-id")?.value.trim() || "",
@@ -815,6 +816,7 @@ function initOrderForm() {
     if ($("#profile-dni")) $("#profile-dni").value = d.dni || "";
     if ($("#profile-email")) $("#profile-email").value = d.email || "";
     if ($("#profile-phone")) $("#profile-phone").value = d.phone || "";
+    if ($("#order-creator-code")) $("#order-creator-code").value = d.creatorCode || "";
     if (d.game && GAMES.some(g => g.id === d.game)) state.game = d.game;
     const game = currentGame();
     if (d.region && game.regions.some(r => r.id === d.region)) state.region = d.region;
@@ -832,13 +834,13 @@ function initOrderForm() {
   });
   $("#order-id").addEventListener("input", () => { clearNick(); if ($("#order-id").value.trim()) validatePlayerData(false); else setVerifyStatus("", verifyRule().hint); saveProfile(); });
   $("#order-server").addEventListener("input", () => { clearNick(); if ($("#order-server").value.trim() || $("#order-id").value.trim()) validatePlayerData(false); saveProfile(); });
-  ["profile-name","profile-dni","profile-email","profile-phone","order-payment","order-pack"].forEach(id => {
+  ["profile-name","profile-dni","profile-email","profile-phone","order-payment","order-pack","order-creator-code"].forEach(id => {
     const el = document.getElementById(id); if (!el) return;
     el.addEventListener("input", saveProfile); el.addEventListener("change", saveProfile);
   });
   $("#profile-clear")?.addEventListener("click", () => {
     localStorage.removeItem(PROFILE_KEY);
-    ["profile-name","profile-dni","profile-email","profile-phone","order-id","order-server","order-nick"].forEach(id => { const el=document.getElementById(id); if(el) el.value=""; });
+    ["profile-name","profile-dni","profile-email","profile-phone","order-id","order-server","order-nick","order-creator-code"].forEach(id => { const el=document.getElementById(id); if(el) el.value=""; });
     clearNick(); setVerifyStatus("", verifyRule().hint); showToast("Datos borrados de este dispositivo.");
   });
 
@@ -879,6 +881,7 @@ function initOrderForm() {
     const dni = $("#profile-dni")?.value.trim();
     const email = $("#profile-email")?.value.trim();
     const phone = $("#profile-phone")?.value.trim();
+    const creatorCode = ($("#order-creator-code")?.value.trim() || "").slice(0, 40);
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       showToast("Poné un email válido para recibir la confirmación.");
       const box=document.getElementById('profile-box'); if(box) box.open=true;
@@ -893,6 +896,7 @@ function initOrderForm() {
     if (phone) lines.push(`Número: ${phone}`);
     if (country) lines.push(`País: ${country}`);
     lines.push(`Moneda/pago: ${payment}`);
+    if (creatorCode) lines.push(`Código creador/caster: ${creatorCode}`);
     saveProfile();
 
     track("submit_order", { game: game.id, region: region.id, price: item.price, currency: region.currency });
@@ -905,6 +909,7 @@ function initOrderForm() {
           name: (fullName||'').slice(0,80), dni:(dni||'').slice(0,20), email:(email||'').slice(0,120), phone:(phone||'').slice(0,30), country:(country||'').slice(0,40), payment:(payment||'').slice(0,60),
           game: game.name, region: region.label, pack: describeItem(item, region.groups[gi]),
           price: fmtPrice(item.price, region.currency), id:String(id).slice(0,20), server:String(server||'').slice(0,20), nick:String(nick||'').slice(0,60),
+          creatorCode,
           website: ($("#website")?.value || "").slice(0,20)
         })
       }).catch(()=>{});

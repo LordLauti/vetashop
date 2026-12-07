@@ -191,6 +191,7 @@ class Handler(SimpleHTTPRequestHandler):
         nick = str(data.get("nick") or "").strip()
         payment = str(data.get("payment") or "").strip()
         country = str(data.get("country") or "").strip()
+        creator_code = str(data.get("creatorCode") or "").strip()[:40]
 
         if not (game and pack and player_id):
             return self._send_json(400, {"ok": False, "error": "missing_fields"})
@@ -212,6 +213,7 @@ Email: {email}
 Teléfono: {phone}
 País: {country}
 Pago: {payment}
+Código creador/caster: {creator_code}
 
 Origen: {PUBLIC_SITE}
 """
