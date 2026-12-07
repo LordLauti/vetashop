@@ -52,9 +52,11 @@ export async function onRequestPost({ request, env }) {
   const site = env.PUBLIC_SITE || 'https://vetashop.com.ar';
   const body = `Nuevo pedido (VetaShop)\n\nJuego: ${game}\nPaís/región: ${region}\nPack: ${pack}\nPrecio: ${price}\nID jugador: ${player_id}\nServer: ${server}\nNick verificado: ${nick}\n\nCliente\nNombre: ${name}\nDNI: ${dni}\nEmail: ${email}\nTeléfono: ${phone}\nPaís: ${country}\nPago: ${payment}\n\nOrigen: ${site}\nIP: ${ip}\n`;
   let ok=false, mail='not_sent', customerMail=false;
+  let detail;
   try {
     const r = await sendMail(env, { to: env.NOTIFY_TO, subject: safeHeader(`Nuevo pedido VetaShop - ${game} - ${pack}`, 120), text: body });
     ok = !!r.ok; mail = r.provider || (ok ? 'sent' : (r.error || 'error'));
+    if (!ok) detail = r.data || r.error || r.detail || r.status;
   } catch(e) { return json({ ok:false, error:'mail_error' }, 500, ch); }
 
   // confirmación al cliente: solo si está habilitado explícitamente (evita abuso de relay/spam)
@@ -66,5 +68,5 @@ export async function onRequestPost({ request, env }) {
       customerMail = !!r2.ok;
     } catch {}
   }
-  return json({ ok, mail, customerMail }, ok?200:500, ch);
+  return json({ ok, mail, customerMail, ...(ok?{}:{detail}) }, ok?200:500, ch);
 }
