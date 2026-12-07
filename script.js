@@ -879,6 +879,12 @@ function initOrderForm() {
     const dni = $("#profile-dni")?.value.trim();
     const email = $("#profile-email")?.value.trim();
     const phone = $("#profile-phone")?.value.trim();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showToast("Poné un email válido para recibir la confirmación.");
+      const box=document.getElementById('profile-box'); if(box) box.open=true;
+      $("#profile-email")?.focus();
+      return;
+    }
     if (server) lines.push(`Server: ${server}`);
     if (nick) lines.push(`Nick: ${nick}`);
     if (fullName) lines.push(`Nombre: ${fullName}`);
