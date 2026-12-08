@@ -15,6 +15,10 @@ export async function onRequestOptions({ request }) { return new Response(null, 
 export async function onRequestPost({ request, env }) {
   const ch = corsHeaders(request);
   if (!originOk(request)) return json({ ok:false, error:'forbidden_origin' }, 403, ch);
+  // Deshabilitado: no crear "pedidos" por click. Usar flujo de pago/webhook confirmado.
+  if (String(env.ALLOW_LEGACY_ORDER_NOTIFY || '').toLowerCase() !== 'true') {
+    return json({ ok:false, error:'disabled_use_payment_flow' }, 410, ch);
+  }
   const ip = request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || '';
   if (!rateLimit(ip, 8, 10*60*1000)) return json({ ok:false, error:'rate_limited' }, 429, ch);
 

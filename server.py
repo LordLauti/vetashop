@@ -84,6 +84,8 @@ class Handler(SimpleHTTPRequestHandler):
         parsed = urlparse(self.path)
         if parsed.path == "/api/order-notify":
             return self.handle_order_notify()
+        if parsed.path == "/api/create-order":
+            return self.handle_create_order()
         return self._send_json(404, {"ok": False, "error": "not_found"})
 
     def log_message(self, fmt, *args):
@@ -170,7 +172,95 @@ class Handler(SimpleHTTPRequestHandler):
             "server": server_id,
         })
 
+
+    def handle_create_order(self):
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+            raw = self.rfile.read(length) if length else b"{}"
+            data = json.loads(raw.decode() or "{}")
+        except Exception:
+            return self._send_json(400, {"ok": False, "error": "bad_json"})
+        if str(data.get("website") or "").strip():
+            return self._send_json(200, {"ok": True, "ignored": True})
+
+        game_id = str(data.get("gameId") or "").strip().lower()
+        region_id = str(data.get("regionId") or "").strip().lower()
+        try:
+            gi = int(data.get("groupIndex"))
+            ii = int(data.get("itemIndex"))
+        except Exception:
+            return self._send_json(400, {"ok": False, "error": "invalid_pack"})
+        player_id = str(data.get("id") or "").strip()
+        server = str(data.get("server") or "").strip()
+        nick = str(data.get("nick") or "").strip()
+        email = str(data.get("email") or "").strip().lower()
+        phone = str(data.get("phone") or "").strip()
+        name = str(data.get("name") or "").strip()
+        dni = str(data.get("dni") or "").strip()
+        creator_code = str(data.get("creatorCode") or "").strip()[:40]
+        country = str(data.get("country") or "").strip()
+        payment = str(data.get("payment") or "").strip()
+
+        if not (game_id and region_id and player_id and email):
+            return self._send_json(400, {"ok": False, "error": "missing_fields"})
+        if not player_id.isdigit() or not (3 <= len(player_id) <= 20):
+            return self._send_json(400, {"ok": False, "error": "invalid_id"})
+        if server and (not server.isdigit() or len(server) > 10):
+            return self._send_json(400, {"ok": False, "error": "invalid_server"})
+        if "@" not in email or "." not in email:
+            return self._send_json(400, {"ok": False, "error": "invalid_email"})
+
+        catalog_path = os.path.join(ROOT, "assets", "catalog.json")
+        try:
+            catalog = json.load(open(catalog_path))
+        except Exception:
+            return self._send_json(500, {"ok": False, "error": "catalog_unavailable"})
+        game = next((g for g in catalog if g.get("id") == game_id), None)
+        if not game:
+            return self._send_json(400, {"ok": False, "error": "invalid_game"})
+        region = next((r for r in game.get("regions", []) if r.get("id") == region_id), None)
+        if not region:
+            return self._send_json(400, {"ok": False, "error": "invalid_region"})
+        groups = region.get("groups", [])
+        if gi < 0 or gi >= len(groups):
+            return self._send_json(400, {"ok": False, "error": "invalid_pack"})
+        items = groups[gi].get("items", [])
+        if ii < 0 or ii >= len(items):
+            return self._send_json(400, {"ok": False, "error": "invalid_pack"})
+        item = items[ii]
+        group = groups[gi]
+        pack = f"{item.get('qty')} {group.get('unit','')}".strip() if item.get('qty') is not None else str(item.get('name') or '')
+        price = item.get('price')
+        currency = region.get('currency')
+
+        import time, secrets
+        order_id = "VS" + format(int(time.time()*1000), 'x').upper() + secrets.token_hex(2).upper()
+        order = {
+            "orderId": order_id, "status": "pending_payment",
+            "gameId": game_id, "game": game.get('name'), "regionId": region_id, "region": region.get('label'),
+            "pack": pack, "price": price, "currency": currency,
+            "id": player_id, "server": server, "nick": nick,
+            "name": name, "dni": dni, "email": email, "phone": phone,
+            "country": country, "payment": payment, "creatorCode": creator_code,
+        }
+        os.makedirs(os.path.join(ROOT, '.data'), exist_ok=True)
+        with open(os.path.join(ROOT, '.data', 'orders.jsonl'), 'a', encoding='utf-8') as f:
+            f.write(json.dumps(order, ensure_ascii=False) + "\n")
+
+        pay_link = os.environ.get('MP_PAYMENT_LINK') or os.environ.get('PAYMENT_LINK') or ''
+        checkout_url = ''
+        if pay_link:
+            from urllib.parse import urlparse as _u, parse_qsl, urlencode, urlunparse
+            u = _u(pay_link)
+            q = dict(parse_qsl(u.query))
+            q['external_reference'] = order_id
+            checkout_url = urlunparse(u._replace(query=urlencode(q)))
+
+        # NO mail on create. Mail only on confirmed payment webhook.
+        return self._send_json(200, {"ok": True, "orderId": order_id, "status": "pending_payment", "checkoutUrl": checkout_url, "price": price, "currency": currency})
     def handle_order_notify(self):
+        if os.environ.get('ALLOW_LEGACY_ORDER_NOTIFY','').lower() != 'true':
+            return self._send_json(410, {"ok": False, "error": "disabled_use_payment_flow"})
         try:
             length = int(self.headers.get("Content-Length") or 0)
             raw = self.rfile.read(length) if length else b"{}"

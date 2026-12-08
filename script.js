@@ -436,15 +436,15 @@ function renderCatalog() {
   const grid = $("#packs-grid");
   grid.innerHTML = region.groups
     .map(
-      (group, gi) => `<div class="pack-group">
-        <div class="group-head">
-          <h3>${group.name}</h3>
-          <span>${group.items.length} ${group.items.length === 1 ? "opción" : "opciones"}</span>
-        </div>
+      (group, gi) => `<details class="pack-group" ${gi === 0 ? "open" : ""}>
+        <summary class="group-head">
+          <div class="group-head-left"><h3>${group.name}</h3><span>${group.items.length} ${group.items.length === 1 ? "opción" : "opciones"}</span></div>
+          <span class="group-toggle" aria-hidden="true"></span>
+        </summary>
         <div class="group-grid">
           ${group.items.map((item, ii) => packCard(item, group, game, region, gi, ii)).join("")}
         </div>
-      </div>`
+      </details>`
     )
     .join("");
   observeReveal(grid);
@@ -485,26 +485,6 @@ function fillForm() {
     state.pack = null;
   }
 }
-
-function syncCountryFromRegion() {
-  const region = currentRegion();
-  const country = $("#order-country");
-  if (!country) return;
-  const map = { ar: "Argentina", py: "Paraguay", global: "Otro país" };
-  country.value = map[region.id] || region.label || "Argentina";
-}
-function syncPaymentOptions() {
-  const region = currentRegion();
-  const select = $("#order-payment");
-  if (!select) return;
-  const prev = select.value;
-  const opts = (region && region.currency === "ARS") ? ["ARS (transferencia / MercadoPago)", "USDT (Binance)"]
-    : (region && region.currency === "PYG") ? ["PYG (pago local)", "USDT (Binance)"]
-    : (region && region.currency === "USD") ? ["USD", "USDT (Binance)"] : ["A coordinar por WhatsApp"];
-  select.innerHTML = opts.map((o) => `<option value="${o}">${o}</option>`).join("");
-  if (opts.includes(prev)) select.value = prev;
-}
-function track(){ /* analytics pendiente */ }
 
 function refresh() {
   syncUrl();
@@ -595,6 +575,23 @@ function initPackPicks() {
   });
 }
 
+function syncFaq() {
+  const g = currentGame();
+  const r = currentRegion();
+  const delivery = document.getElementById('faq-delivery');
+  const data = document.getElementById('faq-data');
+  const pay = document.getElementById('faq-pay');
+  const currency = document.getElementById('faq-currency');
+  const del = ({ mlbb:'Suele ser instantánea después de confirmar el pago.', freefire:'Normalmente entre 5 y 15 minutos después de confirmar el pago.', cod:'Normalmente entre 2 y 10 minutos después de confirmar el pago.', bloodstrike:'Normalmente entre 2 y 10 minutos después de confirmar el pago.' })[g.id] || 'Normalmente entre 2 y 10 minutos después de confirmar el pago.';
+  const dat = ({ mlbb:'Solo tu ID y Server/Zone ID. Nunca te pedimos contraseña.', freefire:'Solo tu ID de jugador (Player ID). Nunca te pedimos contraseña.', cod:'Solo tu UID. Nunca te pedimos contraseña.', bloodstrike:'Solo tu ID de usuario (User ID). Nunca te pedimos contraseña.' })[g.id] || 'Solo tu ID de jugador y, si aplica, el server. Nunca te pedimos contraseña.';
+  const money = ({ ARS:'pesos argentinos (ARS)', PYG:'guaraníes (PYG)', USD:'dólares (USD)' })[r.currency] || `la moneda de la región (${r.currency})`;
+  const payTxt = ({ ARS:'Podés pagar con transferencia o Mercado Pago (y también USDT si coordinamos).', PYG:'Coordinamos pago local en PYG o USDT según disponibilidad.', USD:'Coordinamos pago en USD/USDT según disponibilidad.' })[r.currency] || 'Coordinamos el método de pago según tu país antes de la recarga.';
+  if (delivery) delivery.textContent = del + ' En horarios de alta demanda puede demorar un poco más.';
+  if (data) data.textContent = dat;
+  if (pay) pay.textContent = payTxt;
+  if (currency) currency.textContent = `Los precios se muestran en ${money}. Si no encontrás la moneda de tu país, escribinos por WhatsApp.`;
+}
+
 function initOrderForm() {
   const VERIFY = {
     mlbb: { label: "Mobile Legends", id: [5, 12], server: [2, 6], serverLabel: "Server / Zone ID", idPh: "Ej: 123456789", serverPh: "Ej: 2001", needServer: true, hint: "ID + Server (Zone ID). Ambos numéricos, como aparecen en el perfil del juego." },
@@ -608,6 +605,7 @@ function initOrderForm() {
     PY: ["PYG (pago local)", "USDT (Binance)"],
     GLOBAL: ["USD", "USDT (Binance)"],
   };
+
 
   function verifyRule() { return VERIFY[state.game] || { id: [4, 20], server: [2, 8], serverLabel: "Server (si aplica)", idPh: "Tu ID", serverPh: "Server", needServer: false, hint: "Ingresá tu ID para verificar el formato." }; }
 
@@ -772,6 +770,7 @@ function initOrderForm() {
     syncCountryFromRegion();
     syncPaymentOptions();
     applyVerifyUi();
+    syncFaq();
   });
 
   $("#order-region").addEventListener("change", (event) => {
@@ -784,6 +783,7 @@ function initOrderForm() {
     syncPaymentOptions();
     clearNick();
     setVerifyStatus("", verifyRule().hint);
+    syncFaq();
   });
 
   $("#order-pack").addEventListener("change", (event) => {
@@ -846,6 +846,7 @@ function initOrderForm() {
 
   loadPromos().then(() => { renderTabs(); });
   applyProfile();
+  syncFaq();
 
   $("#order-form").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -900,22 +901,46 @@ function initOrderForm() {
     saveProfile();
 
     track("submit_order", { game: game.id, region: region.id, price: item.price, currency: region.currency });
-    // notificación interna (best-effort; no bloquea WhatsApp)
+    const btn = $("#order-form button[type=submit]");
+    const oldBtn = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = 'Generando pedido...'; }
+    let orderId = '';
+    let checkoutUrl = '';
     try {
-      const endpoint = (CONFIG.notifyEndpoint || (CONFIG.verifyEndpoint ? CONFIG.verifyEndpoint.replace(/\/api\/validate.*/, '/api/order-notify') : '') || '/api/order-notify');
-      fetch(endpoint, {
+      const endpoint = (CONFIG.createOrderEndpoint || '/api/create-order');
+      const res = await fetch(endpoint, {
         method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'},
         body: JSON.stringify({
-          name: (fullName||'').slice(0,80), dni:(dni||'').slice(0,20), email:(email||'').slice(0,120), phone:(phone||'').slice(0,30), country:(country||'').slice(0,40), payment:(payment||'').slice(0,60),
-          game: game.name, region: region.label, pack: describeItem(item, region.groups[gi]),
-          price: fmtPrice(item.price, region.currency), id:String(id).slice(0,20), server:String(server||'').slice(0,20), nick:String(nick||'').slice(0,60),
-          creatorCode,
-          website: ($("#website")?.value || "").slice(0,20)
+          name: fullName||'', dni:dni||'', email:email||'', phone:phone||'', country:country||'', payment:payment||'',
+          gameId: game.id, regionId: region.id, groupIndex: gi, itemIndex: ii,
+          id:String(id), server:String(server||''), nick:String(nick||''), creatorCode,
+          website: ($("#website")?.value || "")
         })
-      }).catch(()=>{});
-    } catch(e) {}
+      });
+      const data = await res.json().catch(()=> ({}));
+      if (res.ok && data && data.ok) {
+        orderId = data.orderId || '';
+        checkoutUrl = data.checkoutUrl || '';
+      } else {
+        console.warn('create-order failed', res.status, data);
+      }
+    } catch (err) {
+      console.warn('create-order error', err);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = oldBtn || 'Pedir por WhatsApp'; }
+    }
+    if (orderId) {
+      lines.unshift(`Orden: ${orderId}`);
+      lines.push(`Orden interna: ${orderId}`);
+    }
+    if (checkoutUrl) {
+      lines.push(`Pago: ${checkoutUrl}`);
+      window.open(checkoutUrl, "_blank", "noopener");
+      showToast(orderId ? `Orden ${orderId} creada. Te abrí el pago.` : 'Te abrí el pago.');
+    } else {
+      showToast(orderId ? `Orden ${orderId} creada. Te abro WhatsApp.` : 'Abriendo WhatsApp con tu pedido…');
+    }
     window.open(waLink(lines.join("\n")), "_blank", "noopener");
-    showToast("Abriendo WhatsApp con tu pedido…");
   });
 
 }

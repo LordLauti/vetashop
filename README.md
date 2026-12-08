@@ -37,3 +37,9 @@ python3 server.py      # http://127.0.0.1:8099
 - Login Google + registro de clientes/ventas (DB).
 - Promos/cupones/contador beneficios.
 - Fase 2 pagos automáticos (Mercado Pago webhook firmado, entregar solo `approved`).
+
+## Pagos / automatización (base implementada)
+- El botón ya **no** envía mail al hacer click. Crea una orden pendiente (`/api/create-order`) y abre WhatsApp; si hay checkout, abre el pago.
+- Mail interno solo en **pago confirmado** por webhook (`/api/webhooks-mercadopago`, firma MP + consulta API de pago + idempotencia).
+- Configurar en Cloudflare env vars: `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` (y opcional `MP_PAYMENT_LINK` fallback). Crear webhook en Mercado Pago apuntando a `https://www.vetashop.com.ar/api/webhooks-mercadopago`.
+- Para entrega automática falta mapear packs a `product_id/package_id` de FiruShop y ejecutar `/orders` solo después de `approved` (no habilitado).

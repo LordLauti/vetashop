@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261207d">
+  <link rel="stylesheet" href="styles.css?v=20261207e">
   <link rel="icon" href="assets/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 </head>
@@ -29,17 +29,17 @@
       <a href="#pedido">Armar pedido</a>
       <a href="#faq">FAQ</a>
     </nav>
-    <a class="btn btn-ghost nav-cta" href="#packs">Ver packs</a>
+    <a class="btn btn-ghost nav-cta" href="#pedido">Comprar</a>
   </header>
 
   <main>
     <section class="hero" id="inicio">
       <div class="hero-copy reveal">
         <span class="pill"><span class="pill-dot"></span> Stock disponible las 24 hs</span>
-        <h1>Recargá tus <span class="accent">juegos</span> al instante.</h1>
-        <p class="hero-sub">Elegí el juego, el pack y listo. Te atendemos por WhatsApp.</p>
+        <h1>Recargá tus <span class="accent">juegos</span> fácil y rápido.</h1>
+        <p class="hero-sub">Elegí el juego, el pack y completá tus datos. Verificamos tu cuenta y armamos tu pedido en segundos.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#packs">Ver packs</a>
+          <a class="btn btn-primary" href="#pedido">Comprar en la página</a>
           <a class="btn btn-outline" id="hero-wa" href="#" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Zm4.6-5.9c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.1-.2 0-.4.1-.5l.6-.7c.1-.2.1-.3 0-.5l-.7-1.6c-.2-.4-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.7.7-.9 1.6-.7 2.5.4 1.8 2.3 4.2 4.6 5.1 1.5.6 2.4.5 3.1.1.5-.3.8-.9.9-1.4 0-.3 0-.5-.1-.6Z"/></svg>
             Comprar por WhatsApp
@@ -255,7 +255,7 @@
         <article class="benefit reveal">
           <div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z"/><path d="m9.5 12 1.8 1.8 3.4-3.6"/></svg></div>
           <h3>Operación segura</h3>
-          <p>Sin pedir contraseñas. Solo tu ID público de jugador.</p>
+          <p>Sin pedir contraseñas. Solo tu ID de jugador.</p>
         </article>
         <article class="benefit reveal">
           <div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.4 7.5L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12Z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg></div>
@@ -265,7 +265,7 @@
         <article class="benefit reveal">
           <div class="benefit-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 12 22l-9-9V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><path d="M7.5 7.5h.01"/></svg></div>
           <h3>Mejor precio</h3>
-          <p>Tarifas en pesos, sin cargos ocultos ni comisiones extra.</p>
+          <p>Tarifas en tu moneda local, sin cargos ocultos ni comisiones extra.</p>
         </article>
       </div>
     </section>
@@ -282,19 +282,19 @@
         </details>
         <details class="faq-item reveal">
           <summary>¿Cuánto tarda la recarga?<span class="faq-plus"></span></summary>
-          <p>Entre 2 y 10 minutos después de confirmar el pago. En horarios de alta demanda puede demorar un poco más y te avisamos por WhatsApp.</p>
+          <p id="faq-delivery">Depende del juego y del stock. En Mobile Legends suele ser instantánea; en otros juegos puede demorar unos minutos según el proveedor.</p>
         </details>
         <details class="faq-item reveal">
           <summary>¿Qué datos necesitan?<span class="faq-plus"></span></summary>
-          <p>Solo tu ID y, si aplica, el server. Nunca te pedimos contraseña.</p>
+          <p id="faq-data">Solo tu ID de jugador y, si aplica, el server/zone. Nunca te pedimos contraseña.</p>
         </details>
         <details class="faq-item reveal">
           <summary>¿Cómo puedo pagar?<span class="faq-plus"></span></summary>
-          <p>Coordinamos el método de pago por WhatsApp según tu país antes de la recarga.</p>
+          <p id="faq-pay">Coordinamos el método de pago según tu país antes de la recarga.</p>
         </details>
         <details class="faq-item reveal">
           <summary>¿En qué moneda están los precios?<span class="faq-plus"></span></summary>
-          <p>Los precios se muestran en la moneda correspondiente a cada juego y región. Si tenés dudas, te lo confirmamos por WhatsApp.</p>
+          <p id="faq-currency">Los precios se muestran en la moneda correspondiente a la región seleccionada. Si no encontrás la moneda de tu país, escribinos por WhatsApp.</p>
         </details>
         <details class="faq-item reveal">
           <summary>¿Hay garantía si algo falla?<span class="faq-plus"></span></summary>
@@ -346,6 +346,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="script.js?v=20261205i"></script>
+  <script src="script.js?v=20261207e"></script>
 </body>
 </html>

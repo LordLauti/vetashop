@@ -1,4 +1,5 @@
 {
   "verifyEndpoint": "/api/validate",
-  "notifyEndpoint": "/api/order-notify"
+  "notifyEndpoint": "/api/order-notify",
+  "createOrderEndpoint": "/api/create-order"
 }
