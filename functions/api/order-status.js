@@ -8,7 +8,7 @@ export async function onRequestGet({ request, env }) {
   const ip = request.headers.get('cf-connecting-ip') || 'x';
   if (!rateLimit(`status:${ip}`, 30, 10*60*1000)) return json({ ok:false, error:'rate_limited' }, 429, ch);
   const url = new URL(request.url);
-  const token = clean(request.headers.get('x-admin-token') || url.searchParams.get('token'), 200);
+  const token = clean(request.headers.get('x-admin-token'), 200);
   const expected = clean(env.ADMIN_TOKEN, 200);
   if (!expected || !safeEqual(token, expected)) return json({ ok:false, error:'unauthorized' }, 401, ch);
   const orderId = clean(url.searchParams.get('orderId'), 60);
