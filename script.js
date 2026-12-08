@@ -459,7 +459,7 @@ function fillForm() {
   ).join("");
 
   $("#order-region").innerHTML = game.regions.map(
-    (r) => `<option value="${r.id}" ${r.id === state.region ? "selected" : ""}>${r.label} (${r.currency})</option>`
+    (r) => `<option value="${r.id}" ${r.id === state.region ? "selected" : ""}>${r.label}</option>`
   ).join("");
 
   const packSelect = $("#order-pack");
@@ -600,10 +600,11 @@ function initOrderForm() {
     bloodstrike: { label: "Blood Strike", id: [5, 20], server: null, serverLabel: "Server (no aplica)", idPh: "Ej: 12345678", serverPh: "No aplica", needServer: false, hint: "ID numérico (User ID)." },
   };
 
-  const PAYMENT_OPTIONS = {
-    AR: ["ARS (transferencia / MercadoPago)", "USDT (Binance)"],
-    PY: ["PYG (pago local)", "USDT (Binance)"],
-    GLOBAL: ["USD", "USDT (Binance)"],
+  const PAYMENT_METHODS = ["Mercado Pago", "Transferencia", "Tarjeta (crédito/débito)", "USDT (Binance)", "Efectivo / acordar por WhatsApp"];
+  const CURRENCY_OPTIONS = {
+    ARS: "ARS (pesos argentinos)",
+    PYG: "PYG (guaraníes)",
+    USD: "USD (dólares)",
   };
 
 
@@ -616,21 +617,24 @@ function initOrderForm() {
     el.textContent = text;
   }
 
-  function paymentOptionsForRegion(region) {
-    if (!region) return ["A coordinar por WhatsApp"];
-    if (region.currency === "ARS") return PAYMENT_OPTIONS.AR;
-    if (region.currency === "PYG") return PAYMENT_OPTIONS.PY;
-    if (region.currency === "USD") return PAYMENT_OPTIONS.GLOBAL;
-    return ["A coordinar por WhatsApp"];
-  }
-
-  function syncPaymentOptions() {
+  function syncPaymentOptions(preferRegionCurrency = true) {
     const region = currentRegion();
-    const select = $("#order-payment");
-    const prev = select.value;
-    const opts = paymentOptionsForRegion(region);
-    select.innerHTML = opts.map((o) => `<option value="${o}">${o}</option>`).join("");
-    if (opts.includes(prev)) select.value = prev;
+    const cur = $("#order-currency");
+    const pay = $("#order-payment");
+    if (cur) {
+      const prev = cur.value;
+      const codes = ["ARS","PYG","USD"];
+      cur.innerHTML = codes.map(c => `<option value="${c}">${CURRENCY_OPTIONS[c]}</option>`).join("");
+      const wanted = (region && region.currency) || prev || "ARS";
+      if ([...cur.options].some(o=>o.value===wanted)) cur.value = wanted;
+      // Moneda bloqueada al precio del pack/región para evitar cobros equivocados.
+      cur.disabled = true;
+    }
+    if (pay) {
+      const prev = pay.value;
+      pay.innerHTML = PAYMENT_METHODS.map(o => `<option value="${o}">${o}</option>`).join("");
+      if ([...pay.options].some(o=>o.value===prev)) pay.value = prev;
+    }
   }
 
   function syncCountryFromRegion() {
@@ -645,9 +649,11 @@ function initOrderForm() {
     const nick = $("#order-nick");
     const box = $("#nick-box");
     const display = $("#nick-display");
+    const skip = $("#verify-skip");
     if (nick) { nick.value = ""; nick.dataset.verified = ""; }
     if (display) display.textContent = "";
     if (box) box.style.display = "none";
+    if (skip) skip.style.display = "none";
   }
 
   function applyVerifyUi() {
@@ -732,13 +738,27 @@ function initOrderForm() {
         throw new Error(msg);
       }
       const nick = (data.nick || data.nickname || data.username || data.name || "").toString().trim();
-      const valid = data.valid !== false && (!!nick || data.valid === true);
-      if (!valid || !nick) {
+      const validFlag = data.valid === true;
+      // Algunos juegos/proveedores no devuelven nick pero sí valid:true.
+      if (validFlag && !nick) {
+        nickInput.value = "";
+        nickInput.dataset.verified = "1";
+        const box = document.getElementById('nick-box'); const disp=document.getElementById('nick-display');
+        if (disp) disp.textContent='ID validado (sin nick disponible)'; if (box) box.style.display='block';
+        const skip = document.getElementById('verify-skip');
+        if (skip) skip.style.display = 'none';
+        setVerifyStatus("ok", "Cuenta validada. El proveedor no devolvió nick, pero el ID es válido.");
+        return true;
+      }
+      const valid = validFlag && !!nick;
+      if (!valid) {
         nickInput.value = "";
         nickInput.dataset.verified = "";
         const box = document.getElementById('nick-box'); const disp=document.getElementById('nick-display');
         if (disp) disp.textContent=''; if (box) box.style.display='none';
-        setVerifyStatus("err", "No encontramos esa cuenta. Revisá ID/server.");
+        const skip = document.getElementById('verify-skip');
+        if (skip) skip.style.display = 'inline-flex';
+        setVerifyStatus("err", "No encontramos esa cuenta con el proveedor. Revisá ID/Server. Si estás seguro, podés continuar igual bajo tu responsabilidad.");
         return false;
       }
       nickInput.value = nick;
@@ -746,6 +766,8 @@ function initOrderForm() {
       const box = document.getElementById('nick-box'); const disp=document.getElementById('nick-display');
       if (disp) disp.textContent = nick;
       if (box) box.style.display = 'block';
+      const skip = document.getElementById('verify-skip');
+      if (skip) skip.style.display = 'none';
       setVerifyStatus("ok", `Cuenta encontrada: ${nick}`);
       return true;
     } catch (_err) {
@@ -753,8 +775,10 @@ function initOrderForm() {
       nickInput.dataset.verified = "";
       const box = document.getElementById('nick-box'); const disp=document.getElementById('nick-display');
       if (disp) disp.textContent=''; if (box) box.style.display='none';
-      const msg = (_err && _err.message && _err.message !== 'Failed to fetch') ? `No se pudo verificar: ${_err.message}` : "No se pudo verificar esa cuenta. Revisá ID/server o intentá de nuevo.";
-      setVerifyStatus("err", msg);
+      const skip = document.getElementById('verify-skip');
+      if (skip) skip.style.display = 'inline-flex';
+      const msg = (_err && _err.message && _err.message !== 'Failed to fetch') ? `No se pudo verificar (${_err.message}). ` : "No se pudo verificar la cuenta ahora. ";
+      setVerifyStatus("warn", msg + "Revisá ID/Server. Si estás seguro, podés continuar igual.");
       return false;
     }
   }
@@ -780,7 +804,7 @@ function initOrderForm() {
     renderCatalog();
     fillForm();
     syncCountryFromRegion();
-    syncPaymentOptions();
+    syncPaymentOptions(true);
     clearNick();
     setVerifyStatus("", verifyRule().hint);
     syncFaq();
@@ -832,6 +856,15 @@ function initOrderForm() {
     if (ok) showToast("Nick verificado.");
     saveProfile();
   });
+  $("#verify-skip")?.addEventListener("click", () => {
+    const check = validatePlayerData(true);
+    if (!check.ok) return;
+    const nickInput = $("#order-nick");
+    nickInput.dataset.verified = "unverified";
+    setVerifyStatus("warn", "Continuás sin confirmación automática. Revisá bien tu ID/Server antes de pagar.");
+    saveProfile();
+    showToast("Podés continuar, pero verificá bien el ID/Server.");
+  });
   $("#order-id").addEventListener("input", () => { clearNick(); if ($("#order-id").value.trim()) validatePlayerData(false); else setVerifyStatus("", verifyRule().hint); saveProfile(); });
   $("#order-server").addEventListener("input", () => { clearNick(); if ($("#order-server").value.trim() || $("#order-id").value.trim()) validatePlayerData(false); saveProfile(); });
   ["profile-name","profile-dni","profile-email","profile-phone","order-payment","order-pack","order-creator-code"].forEach(id => {
@@ -853,7 +886,8 @@ function initOrderForm() {
     const check = validatePlayerData(true);
     if (!check.ok) return;
     const nickInput = $("#order-nick");
-    if (CONFIG.verifyEndpoint && nickInput.dataset.verified !== "1") {
+    const v = nickInput.dataset.verified;
+    if (CONFIG.verifyEndpoint && v !== "1" && v !== "unverified") {
       const ok = await lookupNick();
       if (!ok) return;
     }
@@ -878,6 +912,7 @@ function initOrderForm() {
     const nick = nickInput.value.trim();
     const country = $("#order-country").value.trim();
     const payment = $("#order-payment").value;
+    const currency = $("#order-currency")?.value || region.currency;
     const fullName = $("#profile-name")?.value.trim();
     const dni = $("#profile-dni")?.value.trim();
     const email = $("#profile-email")?.value.trim();
@@ -896,7 +931,8 @@ function initOrderForm() {
     if (email) lines.push(`Email: ${email}`);
     if (phone) lines.push(`Número: ${phone}`);
     if (country) lines.push(`País: ${country}`);
-    lines.push(`Moneda/pago: ${payment}`);
+    lines.push(`Moneda: ${currency}`);
+    lines.push(`Método de pago: ${payment}`);
     if (creatorCode) lines.push(`Código creador/caster: ${creatorCode}`);
     saveProfile();
 
