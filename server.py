@@ -235,13 +235,28 @@ class Handler(SimpleHTTPRequestHandler):
 
         import time, secrets
         order_id = "VS" + format(int(time.time()*1000), 'x').upper() + secrets.token_hex(2).upper()
+        pm_key = f"{game_id}:{region_id}:{gi}:{ii}"
+        firu_product = None
+        try:
+            pmap = json.load(open(os.path.join(ROOT, 'assets', 'product-map.json'), encoding='utf-8'))
+            firu_product = (pmap.get('items') or {}).get(pm_key)
+        except Exception:
+            firu_product = None
+        pm_key = f"{game_id}:{region_id}:{gi}:{ii}"
+        firu_product = None
+        try:
+            pmap = json.load(open(os.path.join(ROOT, 'assets', 'product-map.json'), encoding='utf-8'))
+            firu_product = (pmap.get('items') or {}).get(pm_key)
+        except Exception:
+            firu_product = None
         order = {
             "orderId": order_id, "status": "pending_payment",
             "gameId": game_id, "game": game.get('name'), "regionId": region_id, "region": region.get('label'),
             "pack": pack, "price": price, "currency": currency,
-            "id": player_id, "server": server, "nick": nick,
+            "player_id": player_id, "server": server, "nick": nick,
             "name": name, "dni": dni, "email": email, "phone": phone,
             "country": country, "payment": payment, "creatorCode": creator_code,
+            "productMapKey": pm_key, "firuProduct": firu_product,
         }
         os.makedirs(os.path.join(ROOT, '.data'), exist_ok=True)
         with open(os.path.join(ROOT, '.data', 'orders.jsonl'), 'a', encoding='utf-8') as f:
@@ -257,7 +272,7 @@ class Handler(SimpleHTTPRequestHandler):
             checkout_url = urlunparse(u._replace(query=urlencode(q)))
 
         # NO mail on create. Mail only on confirmed payment webhook.
-        return self._send_json(200, {"ok": True, "orderId": order_id, "status": "pending_payment", "checkoutUrl": checkout_url, "price": price, "currency": currency})
+        return self._send_json(200, {"ok": True, "orderId": order_id, "status": "pending_payment", "checkoutUrl": checkout_url, "price": price, "currency": currency, "mapped": bool(firu_product), "productMapKey": pm_key})
     def handle_order_notify(self):
         if os.environ.get('ALLOW_LEGACY_ORDER_NOTIFY','').lower() != 'true':
             return self._send_json(410, {"ok": False, "error": "disabled_use_payment_flow"})

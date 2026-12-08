@@ -1,11 +1,35 @@
 import { CATALOG } from './_catalog.js';
 import { corsHeaders, json, clean, isEmail, isPhone, originOk, sendMail } from './_lib.js';
 
+async function verifyTurnstile(env, token, ip) {
+  const secret = clean(env.TURNSTILE_SECRET_KEY, 200);
+  if (!secret) return { ok:true, skipped:true };
+  if (!token) return { ok:false, error:'captcha_required' };
+  const body = new URLSearchParams({ secret, response: token });
+  if (ip) body.set('remoteip', ip);
+  const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method:'POST', body });
+  const j = await r.json().catch(()=>null);
+  return { ok: !!(j && j.success), data:j };
+}
+
 const hits = new Map();
-function rateLimit(ip, limit = 10, windowMs = 10 * 60 * 1000) {
+function rateLimitMemory(ip, limit = 10, windowMs = 10 * 60 * 1000) {
   const now = Date.now();
   const arr = (hits.get(ip || 'x') || []).filter(t => now - t < windowMs);
   arr.push(now); hits.set(ip || 'x', arr);
+  return arr.length <= limit;
+}
+async function rateLimit(ip, env, limit = 10, windowMs = 10 * 60 * 1000) {
+  if (!rateLimitMemory(ip, limit, windowMs)) return false;
+  const kv = env && env.ORDERS;
+  if (!kv || !kv.get || !kv.put) return true;
+  const key = `rl:create:${(ip||'x').replace(/[^a-zA-Z0-9:._-]/g,'').slice(0,80)}`;
+  const now = Date.now();
+  let arr = [];
+  try { const raw = await kv.get(key); if (raw) arr = JSON.parse(raw); } catch {}
+  arr = (Array.isArray(arr)?arr:[]).filter(t => typeof t==='number' && now - t < windowMs);
+  arr.push(now);
+  try { await kv.put(key, JSON.stringify(arr.slice(-50)), { expirationTtl: Math.ceil(windowMs/1000)+60 }); } catch {}
   return arr.length <= limit;
 }
 
@@ -31,10 +55,14 @@ export async function onRequestOptions({ request }) { return new Response(null, 
 export async function onRequestPost({ request, env }) {
   const ch = corsHeaders(request);
   if (!originOk(request)) return json({ ok:false, error:'forbidden_origin' }, 403, ch);
+  const ct = (request.headers.get('content-type') || '').toLowerCase();
+  if (!ct.includes('application/json')) return json({ ok:false, error:'bad_content_type' }, 415, ch);
   const ip = request.headers.get('cf-connecting-ip') || '';
-  if (!rateLimit(ip)) return json({ ok:false, error:'rate_limited' }, 429, ch);
+  if (!(await rateLimit(ip, env))) return json({ ok:false, error:'rate_limited' }, 429, ch);
   let data; try { data = await request.json(); } catch { return json({ ok:false, error:'bad_json' }, 400, ch); }
   if (clean(data.website, 50)) return json({ ok:true, ignored:true }, 200, ch);
+  const turnstile = await verifyTurnstile(env, clean(data.turnstileToken, 3000), ip);
+  if (!turnstile.ok) return json({ ok:false, error:'captcha_failed' }, 403, ch);
 
   const gameId = clean(data.gameId, 30).toLowerCase();
   const regionId = clean(data.regionId, 20).toLowerCase();
@@ -102,6 +130,13 @@ export async function onRequestPost({ request, env }) {
   }
 
   // No enviar mail en creación: solo se notifica cuando el pago esté confirmado por webhook.
+  // Guardamos también mapeo de pack para fulfillment.
+  try {
+    const pm = (await import('./_product-map.js')).PRODUCT_MAP;
+    const key = `${game.id}:${region.id}:${data.groupIndex}:${data.itemIndex}`;
+    order.productMapKey = key;
+    order.firuProduct = (pm.items || {})[key] || null;
+  } catch {}
 
   // Guardado opcional (si hay KV binding ORDERS). Si no, igual devolvemos checkout.
   try {

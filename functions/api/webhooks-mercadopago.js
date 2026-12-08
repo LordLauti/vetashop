@@ -1,4 +1,5 @@
-import { corsHeaders, json, clean, sendMail } from './_lib.js';
+import { corsHeaders, json, clean, sendMail, firuFetch } from './_lib.js';
+import { PRODUCT_MAP } from './_product-map.js';
 
 async function hmacHex(secret, message) {
   const enc = new TextEncoder();
@@ -15,6 +16,8 @@ async function verifySignature(request, env, dataId) {
   const parts = Object.fromEntries(xSig.split(',').map(s=>s.trim().split('=')));
   const ts = parts.ts, v1 = parts.v1;
   if (!ts || !v1) return { ok:false, reason:'missing_signature' };
+  const tsNum = Number(ts);
+  if (!Number.isFinite(tsNum) || Math.abs(Date.now() - tsNum*1000) > 5*60*1000) return { ok:false, reason:'stale_or_bad_ts' };
   const manifest = `id:${dataId};request-id:${xReq};ts:${ts};`;
   const expected = await hmacHex(secret, manifest);
   return { ok: expected === v1, reason: expected === v1 ? 'ok' : 'bad_signature' };
@@ -82,6 +85,50 @@ export async function onRequestPost({ request, env }) {
   const body = `Pago confirmado (Mercado Pago)\n\nOrden: ${orderId}\nPayment ID: ${dataId}\nMonto: ${amount}\nPagador: ${payer}\n\n${order ? `Juego: ${order.game}\nPack: ${order.pack}\nID jugador: ${order.player_id}\nServer: ${order.server}\nNick: ${order.nick}\nCliente: ${order.name}\nEmail: ${order.email}\nTel: ${order.phone}\nCódigo creador/caster: ${order.creatorCode}\n` : '(sin orden en KV; verificar manualmente)'}\n`;
   try { await sendMail(env, { to: env.NOTIFY_TO, subject: `Pago confirmado ${orderId}`, text: body }); } catch {}
 
-  // TODO: entrega automática vía FiruShop /orders (requiere mapear product_id/package_id y saldo).
-  return json({ ok:true, orderId, status:'paid' }, 200, ch);
+  // Entrega automática (opcional): solo si AUTO_FULFILL_FIRU=true y hay mapeo confirmado.
+  let fulfillment = null;
+  const auto = String(env.AUTO_FULFILL_FIRU || '').toLowerCase() === 'true';
+  const mapKey = order && order.productMapKey;
+  const firuProduct = (mapKey && (PRODUCT_MAP.items || {})[mapKey]) || (order && order.firuProduct) || null;
+  if (auto && order && firuProduct && env.FIRUSHOP_API_KEY) {
+    if (kv && kv.get) {
+      const lock = await kv.get(`fulfill:${orderId}`);
+      if (lock) {
+        fulfillment = { skipped:true, reason:'already_fulfilled_or_locked' };
+      } else {
+        await kv.put(`fulfill:${orderId}`, JSON.stringify({ status:'processing', at:new Date().toISOString() }), { expirationTtl: 60*60*24*30 });
+        try {
+          const body = {
+            type: firuProduct.type,
+            id: Number(firuProduct.id),
+            user_id: String(order.player_id || order.id || ''),
+            reference: orderId,
+          };
+          if (order.server) body.server_id = String(order.server);
+          const fr = await firuFetch(env, '/orders', { method:'POST', body: JSON.stringify(body) });
+          const fd = await fr.json().catch(()=>null);
+          const ok = fr.ok && fd && (fd.data || fd.id || fd.status);
+          fulfillment = { ok, httpStatus: fr.status, response: fd };
+          if (kv.put) {
+            await kv.put(`fulfill:${orderId}`, JSON.stringify({ status: ok ? 'submitted' : 'failed', at:new Date().toISOString(), httpStatus:fr.status, response:fd }), { expirationTtl: 60*60*24*30 });
+            const raw = await kv.get(`order:${orderId}`);
+            if (raw) { try { const o=JSON.parse(raw); o.fulfillment=fulfillment; o.status = ok ? 'fulfillment_submitted' : 'paid_pending_manual'; await kv.put(`order:${orderId}`, JSON.stringify(o), { expirationTtl: 60*60*24*30 }); } catch {} }
+          }
+          if (!ok) {
+            try { await sendMail(env, { to: env.NOTIFY_TO, subject: `Fulfillment manual requerido ${orderId}`, text: `Pago aprobado pero FiruShop no confirmó la recarga.\n\nOrden: ${orderId}\nFiru product: ${JSON.stringify(firuProduct)}\nHTTP: ${fr.status}\nRespuesta: ${JSON.stringify(fd)}\n\nDatos:\n${JSON.stringify(order, null, 2)}` }); } catch {}
+          }
+        } catch (e) {
+          fulfillment = { ok:false, error:String(e) };
+          if (kv && kv.put) await kv.put(`fulfill:${orderId}`, JSON.stringify({ status:'error', at:new Date().toISOString(), error:String(e) }), { expirationTtl: 60*60*24*30 });
+          try { await sendMail(env, { to: env.NOTIFY_TO, subject: `Error fulfillment ${orderId}`, text: `Error al intentar recarga automática.\nOrden: ${orderId}\nError: ${String(e)}\n\n${JSON.stringify(order, null, 2)}` }); } catch {}
+        }
+      }
+    } else {
+      fulfillment = { skipped:true, reason:'no_kv' };
+    }
+  } else {
+    fulfillment = { skipped:true, reason: !auto ? 'auto_disabled' : (!order ? 'order_not_found' : (!firuProduct ? 'no_product_map' : 'missing_firu_key')) };
+  }
+
+  return json({ ok:true, orderId, status:'paid', fulfillment }, 200, ch);
 }
