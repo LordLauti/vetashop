@@ -1,4 +1,4 @@
-import { corsHeaders, json, clean, sendMail, firuFetch } from './_lib.js';
+import { corsHeaders, json, clean, sendMail, firuFetch, readJson, rateLimit } from './_lib.js';
 import { PRODUCT_MAP } from './_product-map.js';
 
 async function hmacHex(secret, message) {
@@ -26,12 +26,15 @@ async function verifySignature(request, env, dataId) {
 export async function onRequestOptions({ request }) { return new Response(null, { headers: corsHeaders(request) }); }
 export async function onRequestPost({ request, env }) {
   const ch = corsHeaders(request);
-  let payload; try { payload = await request.json(); } catch { payload = {}; }
+  const ip = request.headers.get('cf-connecting-ip') || 'x';
+  if (!rateLimit(`mpwh:${ip}`, 60, 5*60*1000)) return json({ ok:false, error:'rate_limited' }, 429, ch);
+  const parsed = await readJson(request, 20000);
+  const payload = parsed.ok ? (parsed.data || {}) : {};
   const url = new URL(request.url);
   const type = clean(payload.type || payload.topic || url.searchParams.get('type') || url.searchParams.get('topic'), 40);
   const dataId = clean((payload.data && payload.data.id) || url.searchParams.get('data.id') || url.searchParams.get('id'), 80);
   if (type !== 'payment') return json({ ok:true, ignored:true }, 200, ch);
-  if (!dataId) return json({ ok:false, error:'missing_payment_id' }, 400, ch);
+  if (!dataId || !/^[0-9]{1,80}$/.test(dataId)) return json({ ok:false, error:'invalid_payment_id' }, 400, ch);
 
   const sig = await verifySignature(request, env, dataId);
   if (!sig.ok) return json({ ok:false, error:'invalid_signature', reason:sig.reason }, 401, ch);
@@ -82,8 +85,8 @@ export async function onRequestPost({ request, env }) {
   // Notificar solo pago confirmado
   const amount = payment.transaction_amount != null ? `${payment.transaction_amount} ${payment.currency_id||''}` : '';
   const payer = clean(payment.payer && payment.payer.email, 120);
-  const body = `Pago confirmado (Mercado Pago)\n\nOrden: ${orderId}\nPayment ID: ${dataId}\nMonto: ${amount}\nPagador: ${payer}\n\n${order ? `Juego: ${order.game}\nPack: ${order.pack}\nID jugador: ${order.player_id}\nServer: ${order.server}\nNick: ${order.nick}\nCliente: ${order.name}\nEmail: ${order.email}\nTel: ${order.phone}\nCódigo creador/caster: ${order.creatorCode}\n` : '(sin orden en KV; verificar manualmente)'}\n`;
-  try { await sendMail(env, { to: env.NOTIFY_TO, subject: `Pago confirmado ${orderId}`, text: body }); } catch {}
+  const mailText = `Pago confirmado (Mercado Pago)\n\nOrden: ${orderId}\nPayment ID: ${dataId}\nMonto: ${amount}\nPagador: ${payer}\n\n${order ? `Juego: ${order.game}\nPack: ${order.pack}\nID jugador: ${order.player_id}\nServer: ${order.server}\nNick: ${order.nick}\nCliente: ${order.name}\nEmail: ${order.email}\nTel: ${order.phone}\nCódigo creador/caster: ${order.creatorCode}\n` : '(sin orden en KV; verificar manualmente)'}\n`;
+  try { await sendMail(env, { to: env.NOTIFY_TO, subject: `Pago confirmado ${orderId}`, text: mailText }); } catch {}
 
   // Entrega automática (opcional): solo si AUTO_FULFILL_FIRU=true y hay mapeo confirmado.
   let fulfillment = null;
@@ -98,14 +101,14 @@ export async function onRequestPost({ request, env }) {
       } else {
         await kv.put(`fulfill:${orderId}`, JSON.stringify({ status:'processing', at:new Date().toISOString() }), { expirationTtl: 60*60*24*30 });
         try {
-          const body = {
+          const fbody = {
             type: firuProduct.type,
             id: Number(firuProduct.id),
             user_id: String(order.player_id || order.id || ''),
             reference: orderId,
           };
-          if (order.server) body.server_id = String(order.server);
-          const fr = await firuFetch(env, '/orders', { method:'POST', body: JSON.stringify(body) });
+          if (order.server) fbody.server_id = String(order.server);
+          const fr = await firuFetch(env, '/orders', { method:'POST', body: JSON.stringify(fbody) });
           const fd = await fr.json().catch(()=>null);
           const ok = fr.ok && fd && (fd.data || fd.id || fd.status);
           fulfillment = { ok, httpStatus: fr.status, response: fd };

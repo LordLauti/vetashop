@@ -1,5 +1,5 @@
 import { CATALOG } from './_catalog.js';
-import { corsHeaders, json, clean, isEmail, isPhone, originOk, sendMail } from './_lib.js';
+import { corsHeaders, json, clean, isEmail, isPhone, originOk, readJson, rateLimit as rlMem } from './_lib.js';
 
 async function verifyTurnstile(env, token, ip) {
   const secret = clean(env.TURNSTILE_SECRET_KEY, 200);
@@ -12,15 +12,8 @@ async function verifyTurnstile(env, token, ip) {
   return { ok: !!(j && j.success), data:j };
 }
 
-const hits = new Map();
-function rateLimitMemory(ip, limit = 10, windowMs = 10 * 60 * 1000) {
-  const now = Date.now();
-  const arr = (hits.get(ip || 'x') || []).filter(t => now - t < windowMs);
-  arr.push(now); hits.set(ip || 'x', arr);
-  return arr.length <= limit;
-}
-async function rateLimit(ip, env, limit = 10, windowMs = 10 * 60 * 1000) {
-  if (!rateLimitMemory(ip, limit, windowMs)) return false;
+async function rateLimit(ip, env, limit = 8, windowMs = 10 * 60 * 1000) {
+  if (!rlMem(`create:${ip||'x'}`, limit, windowMs)) return false;
   const kv = env && env.ORDERS;
   if (!kv || !kv.get || !kv.put) return true;
   const key = `rl:create:${(ip||'x').replace(/[^a-zA-Z0-9:._-]/g,'').slice(0,80)}`;
@@ -29,7 +22,7 @@ async function rateLimit(ip, env, limit = 10, windowMs = 10 * 60 * 1000) {
   try { const raw = await kv.get(key); if (raw) arr = JSON.parse(raw); } catch {}
   arr = (Array.isArray(arr)?arr:[]).filter(t => typeof t==='number' && now - t < windowMs);
   arr.push(now);
-  try { await kv.put(key, JSON.stringify(arr.slice(-50)), { expirationTtl: Math.ceil(windowMs/1000)+60 }); } catch {}
+  try { await kv.put(key, JSON.stringify(arr.slice(-60)), { expirationTtl: Math.ceil(windowMs/1000)+60 }); } catch {}
   return arr.length <= limit;
 }
 
@@ -59,7 +52,9 @@ export async function onRequestPost({ request, env }) {
   if (!ct.includes('application/json')) return json({ ok:false, error:'bad_content_type' }, 415, ch);
   const ip = request.headers.get('cf-connecting-ip') || '';
   if (!(await rateLimit(ip, env))) return json({ ok:false, error:'rate_limited' }, 429, ch);
-  let data; try { data = await request.json(); } catch { return json({ ok:false, error:'bad_json' }, 400, ch); }
+  const body = await readJson(request, 20000);
+  if (!body.ok) return json({ ok:false, error:body.error }, 400, ch);
+  const data = body.data || {};
   if (clean(data.website, 50)) return json({ ok:true, ignored:true }, 200, ch);
   const turnstile = await verifyTurnstile(env, clean(data.turnstileToken, 3000), ip);
   if (!turnstile.ok) return json({ ok:false, error:'captcha_failed' }, 403, ch);
@@ -140,7 +135,10 @@ export async function onRequestPost({ request, env }) {
 
   // Guardado opcional (si hay KV binding ORDERS). Si no, igual devolvemos checkout.
   try {
-    if (env.ORDERS && env.ORDERS.put) await env.ORDERS.put(`order:${orderId}`, JSON.stringify(order), { expirationTtl: 60*60*24*30 });
+    if (env.ORDERS && env.ORDERS.put) {
+      await env.ORDERS.put(`order:${orderId}`, JSON.stringify(order), { expirationTtl: 60*60*24*30 });
+      await env.ORDERS.put(`order-status:${orderId}`, 'pending_payment', { expirationTtl: 60*60*24*30 });
+    }
   } catch {}
 
   return json({ ok:true, orderId, status:order.status, checkoutUrl, priceLabel, message: checkoutUrl ? 'ok' : 'payment_link_not_configured' }, 200, ch);

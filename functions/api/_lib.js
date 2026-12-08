@@ -26,14 +26,43 @@ export function isDigits(v, min, max){ return /^\d+$/.test(v) && v.length >= min
 export function json(data, status = 200, extra = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra },
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...extra },
   });
+}
+
+export async function readJson(request, maxBytes = 20000) {
+  const len = Number(request.headers.get('content-length') || 0);
+  if (len && len > maxBytes) return { ok:false, error:'body_too_large' };
+  const text = await request.text();
+  if (text.length > maxBytes) return { ok:false, error:'body_too_large' };
+  try { return { ok:true, data: JSON.parse(text || '{}') }; } catch { return { ok:false, error:'bad_json' }; }
+}
+
+export function safeEqual(a, b) {
+  const aa = String(a ?? '');
+  const bb = String(b ?? '');
+  if (aa.length !== bb.length) return false;
+  let out = 0;
+  for (let i = 0; i < aa.length; i++) out |= aa.charCodeAt(i) ^ bb.charCodeAt(i);
+  return out === 0;
+}
+
+const _hits = new Map();
+export function rateLimit(key, limit = 30, windowMs = 10 * 60 * 1000) {
+  const now = Date.now();
+  const k = String(key || 'x').slice(0, 120);
+  const arr = (_hits.get(k) || []).filter(t => now - t < windowMs);
+  arr.push(now); _hits.set(k, arr);
+  if (_hits.size > 5000) {
+    for (const [kk, vv] of _hits) { if (!vv.length || now - vv[vv.length-1] > windowMs) _hits.delete(kk); }
+  }
+  return arr.length <= limit;
 }
 
 export function corsHeaders(request) {
   const origin = request.headers.get("Origin") || "";
   const allow = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
-  return { "access-control-allow-origin": allow, "vary": "Origin", "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "Content-Type,Accept" };
+  return { "access-control-allow-origin": allow, "vary": "Origin", "access-control-allow-methods": "GET,POST,OPTIONS", "access-control-allow-headers": "Content-Type,Accept,X-Admin-Token", "access-control-max-age": "600" };
 }
 export function originOk(request) {
   const origin = request.headers.get("Origin") || "";
@@ -41,18 +70,25 @@ export function originOk(request) {
   return ALLOWED_ORIGINS.includes(origin);
 }
 
-export async function firuFetch(env, path) {
+export async function firuFetch(env, path, opts = {}) {
   const base = (env.FIRUSHOP_BASE_URL || "https://firushop.com.ar/api/v1").replace(/\/$/, "");
   const key = env.FIRUSHOP_API_KEY;
   if (!key) return { ok: false, status: 500, data: { ok: false, error: "missing_api_key" } };
-  const res = await fetch(base + path, {
-    headers: {
-      "Authorization": `Bearer ${key}`,
-      "Accept": "application/json",
-      "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-      "Accept-Language": "es-AR,es;q=0.9",
-    },
-  });
+  const method = (opts.method || 'GET').toUpperCase();
+  const headers = {
+    "Authorization": `Bearer ${key}`,
+    "Accept": "application/json",
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+    "Accept-Language": "es-AR,es;q=0.9",
+  };
+  let body = opts.body;
+  if (body && typeof body === 'object' && !(body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify(body);
+  } else if (typeof body === 'string' && method !== 'GET') {
+    headers['Content-Type'] = headers['Content-Type'] || 'application/json';
+  }
+  const res = await fetch(base + path, { method, headers, body });
   const text = await res.text();
   let data; try { data = JSON.parse(text); } catch { data = { raw: text.slice(0, 500) }; }
   return { ok: res.ok, status: res.status, data };
