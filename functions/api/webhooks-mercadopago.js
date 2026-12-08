@@ -109,8 +109,8 @@ export async function onRequestPost({ request, env }) {
           };
           if (order.server) fbody.server_id = String(order.server);
           const fr = await firuFetch(env, '/orders', { method:'POST', body: JSON.stringify(fbody) });
-          const fd = await fr.json().catch(()=>null);
-          const ok = fr.ok && fd && (fd.data || fd.id || fd.status);
+          const fd = fr.data;
+          const ok = fr.ok && fd && (fd.data || fd.id || fd.status || fd.order_id);
           fulfillment = { ok, httpStatus: fr.status, response: fd };
           if (kv.put) {
             await kv.put(`fulfill:${orderId}`, JSON.stringify({ status: ok ? 'submitted' : 'failed', at:new Date().toISOString(), httpStatus:fr.status, response:fd }), { expirationTtl: 60*60*24*30 });

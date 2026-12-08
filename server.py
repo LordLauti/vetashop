@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import json
 import os
+import time
 import smtplib
 import ssl
 from email.message import EmailMessage
@@ -20,6 +21,7 @@ SMTP_PASS = os.environ.get("SMTP_PASS", "")
 NOTIFY_FROM = os.environ.get("NOTIFY_FROM", SMTP_USER)
 NOTIFY_TO = os.environ.get("NOTIFY_TO", SMTP_USER)
 PUBLIC_SITE = os.environ.get("PUBLIC_SITE", "https://lordlauti.github.io/vetashop/")
+_RATE = {}
 
 
 def send_mail(subject, body, to_addr=None):
@@ -80,11 +82,48 @@ class Handler(SimpleHTTPRequestHandler):
             return self.handle_games()
         return super().do_GET()
 
+    def _read_json_body(self, max_bytes=20000):
+        length = int(self.headers.get("Content-Length") or 0)
+        if length > max_bytes:
+            return None, (413, {"ok": False, "error": "too_large"})
+        raw = self.rfile.read(length) if length else b"{}"
+        if len(raw) > max_bytes:
+            return None, (413, {"ok": False, "error": "too_large"})
+        try:
+            return json.loads(raw.decode() or "{}"), None
+        except Exception:
+            return None, (400, {"ok": False, "error": "bad_json"})
+
+    def _rate_ok(self, bucket='api', limit=30, window=600):
+        ip = self.client_address[0] if self.client_address else 'x'
+        now = time.time()
+        k = f"{bucket}:{ip}"
+        arr = [t for t in _RATE.get(k, []) if now - t < window]
+        arr.append(now)
+        _RATE[k] = arr[-200:]
+        return len(arr) <= limit
+
     def do_POST(self):
         parsed = urlparse(self.path)
+        origin = self.headers.get('Origin') or ''
+        allowed = {'http://127.0.0.1:8099','http://localhost:8099','https://vetashop.com.ar','https://www.vetashop.com.ar','https://vetashop.pages.dev'}
+        if origin and origin not in allowed:
+            return self._send_json(403, {"ok": False, "error": "forbidden_origin"})
+        if parsed.path in ('/api/order-notify','/api/create-order','/api/validate'):
+            ct = (self.headers.get('Content-Type') or '').lower()
+            if 'application/json' not in ct:
+                return self._send_json(415, {"ok": False, "error": "bad_content_type"})
+            if not self._rate_ok(parsed.path, limit=20, window=600):
+                return self._send_json(429, {"ok": False, "error": "rate_limited"})
         if parsed.path == "/api/order-notify":
+            data, err = self._read_json_body()
+            if err: return self._send_json(err[0], err[1])
+            self._json_body = data
             return self.handle_order_notify()
         if parsed.path == "/api/create-order":
+            data, err = self._read_json_body()
+            if err: return self._send_json(err[0], err[1])
+            self._json_body = data
             return self.handle_create_order()
         return self._send_json(404, {"ok": False, "error": "not_found"})
 
@@ -174,12 +213,14 @@ class Handler(SimpleHTTPRequestHandler):
 
 
     def handle_create_order(self):
-        try:
-            length = int(self.headers.get("Content-Length") or 0)
-            raw = self.rfile.read(length) if length else b"{}"
-            data = json.loads(raw.decode() or "{}")
-        except Exception:
-            return self._send_json(400, {"ok": False, "error": "bad_json"})
+        data = getattr(self, '_json_body', None)
+        if data is None:
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(length) if length else b"{}"
+                data = json.loads(raw.decode() or "{}")
+            except Exception:
+                return self._send_json(400, {"ok": False, "error": "bad_json"})
         if str(data.get("website") or "").strip():
             return self._send_json(200, {"ok": True, "ignored": True})
 
@@ -276,12 +317,14 @@ class Handler(SimpleHTTPRequestHandler):
     def handle_order_notify(self):
         if os.environ.get('ALLOW_LEGACY_ORDER_NOTIFY','').lower() != 'true':
             return self._send_json(410, {"ok": False, "error": "disabled_use_payment_flow"})
-        try:
-            length = int(self.headers.get("Content-Length") or 0)
-            raw = self.rfile.read(length) if length else b"{}"
-            data = json.loads(raw.decode() or "{}")
-        except Exception:
-            return self._send_json(400, {"ok": False, "error": "bad_json"})
+        data = getattr(self, '_json_body', None)
+        if data is None:
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(length) if length else b"{}"
+                data = json.loads(raw.decode() or "{}")
+            except Exception:
+                return self._send_json(400, {"ok": False, "error": "bad_json"})
         # campos esperados
         name = str(data.get("name") or "").strip()
         email = str(data.get("email") or "").strip()
