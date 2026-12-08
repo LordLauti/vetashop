@@ -735,11 +735,11 @@ function initOrderForm() {
       const valid = data.valid !== false && (!!nick || data.valid === true);
       if (!valid || !nick) {
         nickInput.value = "";
-        nickInput.dataset.verified = "warn";
+        nickInput.dataset.verified = "";
         const box = document.getElementById('nick-box'); const disp=document.getElementById('nick-display');
         if (disp) disp.textContent=''; if (box) box.style.display='none';
-        setVerifyStatus("warn", "No pudimos confirmar el nick automáticamente. Si el ID/server son correctos, podés continuar igual.");
-        return true;
+        setVerifyStatus("err", "No encontramos esa cuenta. Revisá ID/server.");
+        return false;
       }
       nickInput.value = nick;
       nickInput.dataset.verified = "1";
@@ -750,11 +750,12 @@ function initOrderForm() {
       return true;
     } catch (_err) {
       nickInput.value = "";
-      nickInput.dataset.verified = "warn";
+      nickInput.dataset.verified = "";
       const box = document.getElementById('nick-box'); const disp=document.getElementById('nick-display');
       if (disp) disp.textContent=''; if (box) box.style.display='none';
-      setVerifyStatus("warn", "No pudimos verificar la cuenta ahora. Si el ID/server son correctos, podés continuar igual.");
-      return true;
+      const msg = (_err && _err.message && _err.message !== 'Failed to fetch') ? `No se pudo verificar: ${_err.message}` : "No se pudo verificar esa cuenta. Revisá ID/server o intentá de nuevo.";
+      setVerifyStatus("err", msg);
+      return false;
     }
   }
 
@@ -852,7 +853,7 @@ function initOrderForm() {
     const check = validatePlayerData(true);
     if (!check.ok) return;
     const nickInput = $("#order-nick");
-    if (CONFIG.verifyEndpoint && nickInput.dataset.verified !== "1" && nickInput.dataset.verified !== "warn") {
+    if (CONFIG.verifyEndpoint && nickInput.dataset.verified !== "1") {
       const ok = await lookupNick();
       if (!ok) return;
     }
