@@ -1,52 +1,34 @@
 # Contexto VetaShop (handoff)
 
+Leer este archivo cuando pidan contexto/retomar VetaShop. No usar AGENTS.md para esto.
+
 ## Proyecto
-- Repo local: `/home/lauti/proyectos/diamantes-mlbb` (git, fuente `origin` = `https://github.com/LordLauti/vetashop`, rama `master`).
-- Stack: sitio estático `index.html`, `styles.css`, `script.js`, `assets/` + `server.py` local + Cloudflare Pages Functions en `functions/api/*`.
-- Local: `python3 server.py` → `http://127.0.0.1:8099`.
-- Checks: `node --check script.js`, `node --check functions/api/admin.js`, `node --check functions/api/create-order.js`, `python3 -m py_compile server.py`.
+- Repo local: `/home/lauti/proyectos/diamantes-mlbb` (git, `origin https://github.com/LordLauti/vetashop.git`, rama `master`).
+- Stack: estático `index.html` + `assets/` (CSS maqueta + JS modular en `assets/js/app/`) + `styles.css`/`script.js` legacy + Cloudflare Pages Functions `functions/api/*` + `server.py` local.
+- Local: `python3 server.py` → `http://127.0.0.1:8099`. Checks: `node --check script.js`, `node --check assets/js/app/pages/shop.js assets/js/app/pages/account.js`, `node --check functions/api/admin.js functions/api/create-order.js`, `python3 -m py_compile server.py`.
+- Restricciones: no exponer secrets/.env; no datos/pedidos falsos; no precios de imágenes referencia; no mandar links a Maxi salvo pedido.
 
-## Producción / deploy
-- Prod real: Cloudflare Pages deploya desde fork `VetashopLautiDev/vetashop` (no desde `LordLauti` directo).
-- Flujo: push a `LordLauti/vetashop master` → sync fork en GitHub → redeploy en Cloudflare Pages.
-- URLs: `https://vetashop.pages.dev`, `https://www.vetashop.com.ar` (`/api/health`).
-- Ojo: prod puede servir JS viejo hasta redeploy; cache-bust en `index.html` (`styles.css?v=...`, `script.js?v=...`).
+## Producción (externo)
+- Prod deploya desde fork `VetashopLautiDev/vetashop` (no desde `LordLauti` directo). Flujo: push a `LordLauti/vetashop master` -> sync fork en GitHub -> redeploy Cloudflare Pages.
+- URLs: `https://vetashop.pages.dev`, `https://www.vetashop.com.ar` (`/api/health`). Cache-bust en `index.html` (`?v=...`).
+- Estado externo pendiente: sync fork + redeploy CF para publicar commits actuales. Revisar secrets/env en Cloudflare/Supabase (MP/Firu/Turnstile/Supabase service role/mail-Resend/webhooks/Auth signup por mail). Sin credenciales/acceso aquí.
 
-## Snapshot estético (volver atrás)
-- Guardado antes de integrar estética 3Eplay.
-- Branch: `snapshot/estetica-actual-2026-12-16`
-- Tag: `estetica-actual-2026-12-16`
-- Commit: `55de000` (“Restore pack grid flow and harden selectors”)
-- Para revisar/volver: `git checkout snapshot/estetica-actual-2026-12-16` (o crear rama desde ese tag).
+## Estado actual (2026-12-19, sesión cerrable)
+- Base 3Eplay aplicada (commit `d7f0a11`, fuente `/tmp/opencode/3eplay-vetashop` `fbed4fd`, zip/grupo Programación). Luego ajustes pedidos por Maxi.
+- Decisión de Maxi: dejar todo como estaba en funcionalidad/estructura actual, pero **colores negro/verde originales** (solo colores). Hecho en `b690431`.
+- Commits recientes (HEAD): `b690431` colores negro/verde originales; `1798d57` guardar datos de pack en carrito; `c7135a9` quitar producto del carrito (checkout + Mis compras); `fca7b39` saltar verificación Firu en juegos sin soporte; `31f9007` agregar juegos/paquetes de listas Maxi; `21d09c1` quitar badge "Tipo Discord" en admin; `9650ac9` precios AR con % Maxi (Firu/Coda); `d7f0a11` frontend 3Eplay.
+- Carrito: botones `Quitar producto` (`#clearCartBtn`, `assets/js/app/pages/shop.js`) y `Quitar del carrito` (`assets/js/app/pages/account.js`); `choosePack` guarda `name/priceLabel/gameId/gameName/regionId`.
+- Catálogo: 23 juegos en `assets/catalog.json` y espejo `functions/api/_catalog.js`; UI/juego en `assets/js/app/services/games.js`. Nuevos 19: `fcmobile, discord, minecraft, marvelrivals, loveanddeepspace, zenless, pubg, stumbleguys, hsr, arenabreakout, wutheringwaves, deltaforce, genshin, magicchess, wildrift, lol, valorant, hok, roblox`.
+- Precios: AR actualizados según listas Maxi (público). MLBB también en `functions/api/_pricing-rules.js` y `_pricing-tiers.js`.
+- Firu: auto-verificación/fulfill mapeado solo para `mlbb,freefire,cod,bloodstrike` (`functions/api/_lib.js` GAME_MAP). Para otros juegos la UI salta verificación Firu y permite seguir (manual/WhatsApp/pago). Revisar si se quieren mapeos Firu reales.
+- Admin/seguridad ya presentes en base: `/api/admin` server-side auth+rol+rate limit; CSP en `_headers`; checkout MP/webhook firmado/idempotente.
 
-## Plan acordado
-- Maxi quiere acercar la estética al modelo 3Eplay.
-- NO mezclar todavía: primero quedó guardado el snapshot estético actual.
-- Cuando 3Eplay tenga el trabajo estético terminado, integrarlo por completo en la página y dejar todo funcionando (funcionalidad actual + nueva estética).
+## Pendientes concretos
+- Publicar: sync fork `VetashopLautiDev/vetashop` + redeploy Cloudflare Pages.
+- Confirmar en prod tras redeploy: home/tienda/admin mobile, carrito quitar producto, compra guest/logueado, precios nuevos, webhook/mail MP.
+- Revisar con Maxi si faltan SKUs/combos específicos de las listas (se agregaron paquetes principales; se mantuvieron SKUs existentes para no romper índices/product-map).
+- Completar credenciales/config externa si falta (Supabase signup mail, Firu mapeos/keys, AstroPay/Binance, email owner Maxi). No inventar datos.
 
-## Estado actual (funcional/UI)
-- Compra guest permitida (login opcional). Checkout MP en `functions/api/create-order.js`; webhook MP firmado/idempotente en `functions/api/webhooks-mercadopago.js`.
-- Flujo pedido: packs en grilla (botón “Elegir”, al elegir queda marcado “Elegido”) + formulario por pasos: 1) ID/Server + verificar cuenta, 2) pack seleccionado (elegido arriba), 3) pago/moneda/código creador-caster opcional/datos contacto opcionales.
-- ID/Server arriba en paso 1. No hay selector manual duplicado de pack; el select real queda oculto técnicamente para el submit.
-- Admin/roles: `/api/admin` protegido server-side (auth + rol). UI `#admin` redirige a inicio si no es admin/owner/coowner/programador (`isOwnerRole()`).
-- Roles: public/socio/creador/capitan/admin/programador/coowner/owner; jerarquía/rank persistente en Supabase (`role_permissions.rank`) con UI drag/↑↓.
-- Seguridad: CSP endurecida (`_headers`), links externos sanitizados (`safeHttpUrl`), CORS con Authorization, rate limits admin/games/products, SQL anti-escalada de rol en Supabase, `order-notify` legacy deshabilitado por defecto.
-- Perfil: avatar upload a Supabase Storage (`avatars`) + `avatar_url`.
-
-## Bugs corregidos recientemente
-- `6c32cfe`: `#admin` no navegable sin rol (además del control server-side).
-- `55de000`: crash de UI por selectores nulos tras cambios de DOM (`#custom-wa` eliminado, etc.); selectores críticos hechos null-safe y restaurada grilla de packs/botón Elegir.
-
-## Pendientes / riesgos
-- Hacer sync fork + redeploy CF para que prod tome `55de000` (y cambios siguientes). Validar en prod tras redeploy: navegación mobile, compra guest/logueado, webhook/mail MP, admin/roles/rank, avatar upload.
-- Signup por email en Supabase Auth (Google funciona; mail pendiente de config Supabase, no bug confirmado en código).
-- Falta email de Maxi para asignarlo `owner`.
-- Faltan datos externos: listas FF/COD/Blood/PY (base+%), credenciales/API/webhook AstroPay y Binance Pay Merchant, decisión transferencia automática.
-- Auto-fulfillment Firu MLBB incompleto (faltan 29 mapeos); `AUTO_FULFILL_FIRU` recomendado en false hasta completar.
-- No integrar frontend 3Eplay hasta que esté listo; el material descargado está en `/tmp/opencode/3eplay/` (temporal).
-
-## Restricciones del proyecto
-- No exponer secrets/API keys en frontend/repo; no commitear `.env`.
-- No usar precios/catálogos de imágenes de referencia (solo idea diseño).
-- No enviar links a Maxi salvo pedido explícito.
-- Mobile-first, UI prolija; no datos falsos; no generar pedidos falsos por click.
+## Notas rápidas
+- Server local puede quedar corriendo: PID visto `1510812`, log `/tmp/vetashop-local.log` (`setsid -f python3 server.py ...`).
+- Si hay que volver a estética 3Eplay completa: revertir/rehacer desde `d7f0a11` o reaplicar diff de colores; snapshot anterior pre-3Eplay: tag `estetica-actual-2026-12-16` / branch `snapshot/estetica-actual-2026-12-16` (commit `55de000`).
