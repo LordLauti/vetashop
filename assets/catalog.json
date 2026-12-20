@@ -14,31 +14,31 @@
             "items": [
               {
                 "name": "Pase Semanal",
-                "price": 3220
+                "price": 3110
               },
               {
                 "name": "Pase Semanal x2",
-                "price": 6850
+                "price": 6230
               },
               {
                 "name": "Pase Semanal x3",
-                "price": 9580
+                "price": 9340
               },
               {
                 "name": "Paquete Élite Semanal",
-                "price": 1810
+                "price": 1600
               },
               {
                 "name": "Paquete Épico Mensual",
-                "price": 9550
+                "price": 8000
               },
               {
                 "name": "Pase Crepuscular",
-                "price": 14880
+                "price": 14800
               },
               {
                 "name": "172 Diamantes + Pase Semanal",
-                "price": 8100
+                "price": 7980
               }
             ]
           },
@@ -57,7 +57,7 @@
               },
               {
                 "qty": 22,
-                "price": 1060
+                "price": 1030
               },
               {
                 "qty": 42,
@@ -93,7 +93,7 @@
               },
               {
                 "qty": 429,
-                "price": 12640
+                "price": 12260
               },
               {
                 "qty": 514,
@@ -105,7 +105,7 @@
               },
               {
                 "qty": 600,
-                "price": 17070
+                "price": 17050
               },
               {
                 "qty": 706,
@@ -113,11 +113,11 @@
               },
               {
                 "qty": 878,
-                "price": 25230
+                "price": 24620
               },
               {
                 "qty": 963,
-                "price": 27730
+                "price": 26910
               },
               {
                 "qty": 1050,
@@ -125,7 +125,7 @@
               },
               {
                 "qty": 1220,
-                "price": 35300
+                "price": 34180
               },
               {
                 "qty": 1412,
@@ -133,51 +133,51 @@
               },
               {
                 "qty": 1669,
-                "price": 47920
+                "price": 46540
               },
               {
                 "qty": 2195,
-                "price": 59350
+                "price": 58560
               },
               {
                 "qty": 2539,
-                "price": 70290
+                "price": 68380
               },
               {
                 "qty": 3688,
-                "price": 99010
+                "price": 97250
               },
               {
                 "qty": 4394,
-                "price": 120560
+                "price": 116530
               },
               {
                 "qty": 5532,
-                "price": 149380
+                "price": 145380
               },
               {
                 "qty": 6238,
-                "price": 171810
+                "price": 164480
               },
               {
                 "qty": 7727,
-                "price": 211830
+                "price": 203140
               },
               {
                 "qty": 9288,
-                "price": 248210
+                "price": 238240
               },
               {
                 "qty": 12976,
-                "price": 352190
+                "price": 333280
               },
               {
                 "qty": 14820,
-                "price": 403450
+                "price": 381620
               },
               {
                 "qty": 18576,
-                "price": 503600
+                "price": 476480
               }
             ]
           }
@@ -321,11 +321,11 @@
             "items": [
               {
                 "name": "Pase Semanal",
-                "price": 1.78
+                "price": 1.77
               },
               {
                 "name": "Pase Semanal x2",
-                "price": 3.8
+                "price": 3.54
               },
               {
                 "name": "Pase Semanal x3",
@@ -333,7 +333,7 @@
               },
               {
                 "name": "Paquete Élite Semanal",
-                "price": 0.92
+                "price": 0.91
               },
               {
                 "name": "Paquete Épico Mensual",
@@ -341,7 +341,7 @@
               },
               {
                 "name": "Pase Crepuscular",
-                "price": 7.85
+                "price": 8.41
               },
               {
                 "name": "172 Diamantes + Pase Semanal",
@@ -364,7 +364,7 @@
               },
               {
                 "qty": 22,
-                "price": 0.6
+                "price": 0.58
               },
               {
                 "qty": 42,
@@ -372,19 +372,19 @@
               },
               {
                 "qty": 55,
-                "price": 0.96
+                "price": 0.91
               },
               {
                 "qty": 86,
-                "price": 1.43
+                "price": 1.42
               },
               {
                 "qty": 165,
-                "price": 2.72
+                "price": 2.71
               },
               {
                 "qty": 172,
-                "price": 2.84
+                "price": 2.83
               },
               {
                 "qty": 257,
@@ -400,7 +400,7 @@
               },
               {
                 "qty": 429,
-                "price": 7.18
+                "price": 6.97
               },
               {
                 "qty": 514,
@@ -408,23 +408,23 @@
               },
               {
                 "qty": 565,
-                "price": 8.97
+                "price": 8.96
               },
               {
                 "qty": 600,
-                "price": 9.71
+                "price": 9.69
               },
               {
                 "qty": 706,
-                "price": 11.17
+                "price": 11.16
               },
               {
                 "qty": 878,
-                "price": 14.35
+                "price": 13.99
               },
               {
                 "qty": 963,
-                "price": 15.76
+                "price": 15.29
               },
               {
                 "qty": 1050,
@@ -432,7 +432,7 @@
               },
               {
                 "qty": 1220,
-                "price": 20.06
+                "price": 19.42
               },
               {
                 "qty": 1412,
@@ -440,51 +440,51 @@
               },
               {
                 "qty": 1669,
-                "price": 27.23
+                "price": 26.44
               },
               {
                 "qty": 2195,
-                "price": 33.72
+                "price": 33.27
               },
               {
                 "qty": 2539,
-                "price": 39.94
+                "price": 38.85
               },
               {
                 "qty": 3688,
-                "price": 56.26
+                "price": 55.25
               },
               {
                 "qty": 4394,
-                "price": 68.5
+                "price": 66.21
               },
               {
                 "qty": 5532,
-                "price": 84.87
+                "price": 82.6
               },
               {
                 "qty": 6238,
-                "price": 97.62
+                "price": 93.46
               },
               {
                 "qty": 7727,
-                "price": 120.36
+                "price": 115.42
               },
               {
                 "qty": 9288,
-                "price": 141.03
+                "price": 135.36
               },
               {
                 "qty": 12976,
-                "price": 200.11
+                "price": 189.36
               },
               {
                 "qty": 14820,
-                "price": 229.23
+                "price": 216.83
               },
               {
                 "qty": 18576,
-                "price": 286.14
+                "price": 270.73
               }
             ]
           }
@@ -530,28 +530,28 @@
             "items": [
               {
                 "qty": 110,
-                "price": 1420
+                "price": 1560
               },
               {
                 "qty": 341,
-                "price": 4250
+                "price": 4700
               },
               {
                 "qty": 572,
-                "price": 7090,
+                "price": 7670,
                 "featured": true
               },
               {
                 "qty": 1166,
-                "price": 13260
+                "price": 14630
               },
               {
                 "qty": 2398,
-                "price": 27500
+                "price": 30200
               },
               {
                 "qty": 6160,
-                "price": 67890
+                "price": 75570
               }
             ]
           }
@@ -578,7 +578,7 @@
               },
               {
                 "name": "Battle Pass Bundle",
-                "price": 8790
+                "price": 8750
               }
             ]
           },
@@ -589,48 +589,48 @@
             "items": [
               {
                 "qty": 420,
-                "price": 4690
+                "price": 4670
               },
               {
                 "qty": 880,
-                "price": 9390,
+                "price": 9360,
                 "featured": true
               },
               {
                 "qty": 1300,
-                "price": 13990
+                "price": 13970
               },
               {
                 "qty": 2400,
-                "price": 23490
+                "price": 23440
               },
               {
                 "qty": 5000,
-                "price": 46990
+                "price": 46870
               },
               {
                 "qty": 7400,
-                "price": 69890
+                "price": 69700
               },
               {
                 "qty": 10800,
-                "price": 98490
+                "price": 97660
               },
               {
                 "qty": 15800,
-                "price": 144590
+                "price": 144140
               },
               {
                 "qty": 21600,
-                "price": 193990
+                "price": 192980
               },
               {
                 "qty": 32400,
-                "price": 288990
+                "price": 288280
               },
               {
                 "qty": 54000,
-                "price": 476990
+                "price": 476540
               }
             ]
           }
@@ -676,7 +676,7 @@
               },
               {
                 "qty": 540,
-                "price": 7490,
+                "price": 7470,
                 "featured": true
               },
               {
@@ -685,11 +685,11 @@
               },
               {
                 "qty": 2260,
-                "price": 29590
+                "price": 29620
               },
               {
                 "qty": 3360,
-                "price": 43990
+                "price": 44000
               },
               {
                 "qty": 5800,
@@ -697,19 +697,19 @@
               },
               {
                 "qty": 8060,
-                "price": 102490
+                "price": 102530
               },
               {
                 "qty": 11600,
-                "price": 145990
+                "price": 146060
               },
               {
                 "qty": 17400,
-                "price": 216990
+                "price": 217180
               },
               {
                 "qty": 29000,
-                "price": 358990
+                "price": 358780
               }
             ]
           }
