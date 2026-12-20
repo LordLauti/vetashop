@@ -129,8 +129,16 @@ export async function renderDashboard() {
 export async function renderOrders() {
   wire();
   const S = store.get(), cart = $('cartNow');
-  if (S.pack) { const c = el('div', 'lv-panel'); c.append(el('h3', null, 'En tu carrito'), el('p', null, (S.pack.name || 'Pack') + ' · ' + (S.pack.priceLabel || '')), btn('Ir a pagar', 'btn-primary', () => { bridge.goPage('shop'); setTimeout(() => $('paymentSection') && $('paymentSection').scrollIntoView({ behavior: 'smooth', block: 'center' }), 80); })); cart.replaceChildren(c); }
-  else { const c = el('div', 'lv-panel'); c.append(el('h3', null, 'En tu carrito'), el('p', 'muted', 'Todavía no elegiste ningún pack.'), btn('Ir a la tienda', 'btn-ghost btn-sm', () => bridge.goPage('shop'))); cart.replaceChildren(c); }
+  if (S.pack) {
+    const c = el('div', 'lv-panel');
+    const row = el('div', 'u-row6');
+    row.append(btn('Ir a pagar', 'btn-primary', () => { bridge.goPage('shop'); setTimeout(() => $('paymentSection') && $('paymentSection').scrollIntoView({ behavior: 'smooth', block: 'center' }), 80); }));
+    row.append(btn('Quitar del carrito', 'btn-ghost', () => { store.set({ pack: null, idStepOpen: false }); toast('Producto quitado del carrito.'); renderOrders(); }));
+    c.append(el('h3', null, 'En tu carrito'), el('p', null, (S.pack.name || 'Pack') + ' · ' + (S.pack.priceLabel || '')), row);
+    cart.replaceChildren(c);
+  } else {
+    const c = el('div', 'lv-panel'); c.append(el('h3', null, 'En tu carrito'), el('p', 'muted', 'Todavía no elegiste ningún pack.'), btn('Ir a la tienda', 'btn-ghost btn-sm', () => bridge.goPage('shop'))); cart.replaceChildren(c);
+  }
   const body = $('ordersBody'), empty = $('ordersEmpty');
   if (!uid()) { body.replaceChildren(); empty.hidden = false; empty.textContent = 'Iniciá sesión para ver tus compras. Si compraste sin cuenta, tu número de orden está en el WhatsApp o el mail de confirmación.'; return; }
   body.replaceChildren(); empty.hidden = true;

@@ -93,6 +93,8 @@ function renderSummary() {
   const p = selectedPack(), g = game();
   $('checkoutSummary').textContent = p ? `${g.name} · ${p.name} — ${p.priceLabel} (${payLabel()})` : 'Ningún pack elegido';
   const badge = $('vetaCartCount'); if (badge) badge.textContent = p ? '1' : '0';
+  const clear = $('clearCartBtn');
+  if (clear) clear.hidden = !p;
   const btn = $('confirmOrderBtn');
   if (S().paying) return;
   btn.disabled = false;
@@ -289,6 +291,8 @@ export function initShop() {
   $('searchPack').addEventListener('input', e => { store.set({ search: e.target.value }); renderPacks(); });
   $('shopRegion').addEventListener('change', e => { store.set({ regionId: e.target.value, pack: null }); renderShop(); persist(); });
   $('confirmOrderBtn').addEventListener('click', buy);
+  const clear = $('clearCartBtn');
+  if (clear) clear.addEventListener('click', () => { store.set({ pack: null, idStepOpen: false }); $('idStep').hidden = true; renderPacks(); renderSummary(); toast('Producto quitado del carrito.'); });
   $('verifyBtn').addEventListener('click', verify);
   $('verifySkip').addEventListener('click', skipVerify);
   $('autofillBtn').addEventListener('click', autofill);
