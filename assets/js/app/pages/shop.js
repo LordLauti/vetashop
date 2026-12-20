@@ -142,9 +142,19 @@ function checkFormat(focus) {
   const fail = (msg, el) => { setMsg('err', msg); toast(msg); if (focus && el) el.focus(); return false; };
   if (r.quote) return id.length >= 3 ? true : fail('Completá ' + r.idLabel.toLowerCase() + '.', $('gfId'));
   if (!id) return fail('Ingresá tu ID y tocá “Revisar ID”.', $('gfId'));
-  if (!/^\d+$/.test(id) || id.length < r.id[0] || id.length > r.id[1]) return fail(`El ID debe ser numérico y tener entre ${r.id[0]} y ${r.id[1]} dígitos.`, $('gfId'));
+  const numeric = r.numeric !== false;
+  if (numeric) {
+    if (!/^\d+$/.test(id) || id.length < r.id[0] || id.length > r.id[1]) return fail(`El ID debe ser numérico y tener entre ${r.id[0]} y ${r.id[1]} dígitos.`, $('gfId'));
+  } else {
+    if (id.length < r.id[0] || id.length > r.id[1]) return fail(`El ID debe tener entre ${r.id[0]} y ${r.id[1]} caracteres.`, $('gfId'));
+  }
   if (r.needServer && !server) return fail('Ingresá el server/zone ID para este juego.', $('gfServer'));
-  if (r.server && server && (!/^\d+$/.test(server) || server.length < r.server[0] || server.length > r.server[1])) return fail(`El server debe ser numérico y tener entre ${r.server[0]} y ${r.server[1]} dígitos.`, $('gfServer'));
+  if (r.server && server) {
+    const sn = r.serverNumeric !== false;
+    if (sn) {
+      if (!/^\d+$/.test(server) || server.length < r.server[0] || server.length > r.server[1]) return fail(`El server debe ser numérico y tener entre ${r.server[0]} y ${r.server[1]} dígitos.`, $('gfServer'));
+    } else if (server.length < r.server[0] || server.length > r.server[1]) return fail(`El server debe tener entre ${r.server[0]} y ${r.server[1]} caracteres.`, $('gfServer'));
+  }
   return true;
 }
 
