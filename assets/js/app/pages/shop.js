@@ -82,8 +82,9 @@ function renderFields() {
   const fields = [h('div', { class: 'field' }, h('label', { for: 'gfId' }, r.idLabel), h('input', { class: 'input', id: 'gfId', 'data-game-field': 'id', inputmode: r.quote ? 'text' : 'numeric', autocomplete: 'off', placeholder: r.idPh, value: same && buyer.id ? buyer.id : '' }))];
   if (r.server) fields.push(h('div', { class: 'field' }, h('label', { for: 'gfServer' }, r.serverLabel), h('input', { class: 'input', id: 'gfServer', 'data-game-field': 'server', inputmode: 'numeric', autocomplete: 'off', placeholder: r.serverPh, value: same && buyer.server ? buyer.server : '' })));
   $('dynamicGameFields').replaceChildren(...fields);
+  const canVerify = ['mlbb','freefire','cod','bloodstrike'].includes(g.catalogId);
   $('autofillBtn').hidden = !g.catalogId;
-  $('verifyBtn').hidden = !g.catalogId;
+  $('verifyBtn').hidden = !canVerify;
   $('dynamicGameFields').querySelectorAll('input').forEach(i => i.addEventListener('input', () => { resetVerify(); persist(); }));
   resetVerify();
 }
@@ -133,7 +134,10 @@ function resetVerify() {
   $('verifySkip').hidden = true;
   const vb = $('verifyBtn'); vb.textContent = '🔍 Revisar ID'; vb.disabled = false;
   const g = game(), r = rule(g);
-  setMsg('', g.quote ? 'Ingresá tu ' + r.idLabel.toLowerCase() + ' para que te pasemos la cotización.' : 'Obligatorio: verificá la cuenta. ' + r.hint);
+  const canVerify = ['mlbb','freefire','cod','bloodstrike'].includes(g.catalogId);
+  if (g.quote) setMsg('', 'Ingresá tu ' + r.idLabel.toLowerCase() + ' para que te pasemos la cotización.');
+  else if (canVerify) setMsg('', 'Obligatorio: verificá la cuenta. ' + r.hint);
+  else setMsg('', 'Ingresá tu ID/dato correctamente. ' + r.hint);
 }
 
 function checkFormat(focus) {
@@ -159,7 +163,7 @@ function checkFormat(focus) {
 }
 
 async function verify() {
-  const g = game(); if (!g.catalogId) return true;
+  const g = game(); if (!['mlbb','freefire','cod','bloodstrike'].includes(g.catalogId)) return true;
   const v = S().verify, key = verifyKey();
   if (v.key === key && (v.status === 'ok' || v.status === 'unverified')) return true;
   if (v.key === key && v.status === 'found') {   // segundo toque: confirma que es su cuenta
@@ -228,10 +232,13 @@ async function buy() {
   }
   if (!checkFormat(true)) return;
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('Poné un email válido para recibir la confirmación.'); $('orderEmail').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('orderEmail').focus({ preventScroll: true }); return; }
+  const canVerify = ['mlbb','freefire','cod','bloodstrike'].includes(g.catalogId);
   const vs = S().verify;
-  if (!(vs.key === verifyKey() && (vs.status === 'ok' || vs.status === 'unverified'))) {
+  if (canVerify && !(vs.key === verifyKey() && (vs.status === 'ok' || vs.status === 'unverified'))) {
     const ok = await verify();
     if (!ok) { if (S().verify.status !== 'found') toast('Antes de pagar tenés que verificar la cuenta (o tocar “Continuar igual” si aparece).'); else toast('Confirmá que es tu cuenta tocando “Es mi cuenta”.'); $('verifyBtn').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  } else if (!canVerify) {
+    if (!checkFormat(true)) return;
   }
 
   const region = cat.regionOf(g.catalogId, S().regionId);
