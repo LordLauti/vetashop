@@ -67,7 +67,7 @@ details summary{cursor:pointer;font-weight:700}details ol{padding-left:18px;marg
 #cosRoot .ci-src{min-height:14px}
 #cosRoot .cos-prev{box-shadow:0 24px 50px -28px var(--t1)}
 .cos-prev .cos-nick{display:inline-block;align-self:center;margin-top:18px;padding:6px 18px;font-size:17px}
-.cos-prev .cos-nick:not([class*="nk-"]){color:#173552;background:#e3f0fa}
+.cos-prev .cos-nick:not([class*="nk-"]){color:#111113;background:#ececee}
 .cos-up{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:12px}
 .ci-nick{font-weight:900;font-size:12px;padding:6px 16px}
 .ci-nick:not([class*="nk-"]){background:#e3f0fa;color:#173552}

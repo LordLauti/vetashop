@@ -5,22 +5,22 @@
 :root {
   color-scheme: dark;
 
-  /* paleta de la maqueta */
-  --v-1: #4e2ef5;
-  --v-2: #7c41ff;
-  --v-3: #9d5cff;
-  --v-sky: #6b8cff;
-  --v-bg: #090818;
-  --v-surface: #13102b;
-  --v-surface-2: #1c173d;
-  --v-glass: rgba(14, 11, 34, 0.92);
-  --v-text: #f6f4ff;
-  --v-muted: #a69fd1;
-  --v-muted-2: #7f78b0;
-  --v-line: rgba(165, 148, 255, 0.14);
-  --v-line-strong: rgba(186, 168, 255, 0.32);
-  --v-grad: linear-gradient(135deg, var(--v-1), var(--v-2));
-  --v-glow: 0 12px 30px -12px rgba(124, 65, 255, 0.85);
+  /* paleta marca (oscuro + verde) */
+  --v-1: #35d07f;
+  --v-2: #1fb86a;
+  --v-3: #4bdd90;
+  --v-sky: #a1a1aa;
+  --v-bg: #050506;
+  --v-surface: #101012;
+  --v-surface-2: #17171a;
+  --v-glass: rgba(10, 10, 12, 0.92);
+  --v-text: #f4f4f5;
+  --v-muted: #a1a1aa;
+  --v-muted-2: #71717a;
+  --v-line: rgba(255, 255, 255, 0.10);
+  --v-line-strong: rgba(255, 255, 255, 0.22);
+  --v-grad: linear-gradient(180deg, var(--v-1), var(--v-2));
+  --v-glow: 0 12px 30px -12px rgba(53, 208, 127, 0.45);
   --v-r-sm: 10px;
   --v-r-md: 14px;
   --v-r-lg: 20px;

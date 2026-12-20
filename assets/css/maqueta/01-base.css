@@ -1,23 +1,23 @@
 /* VetaShop · estilos de la maqueta · 01-base (se cargan en orden 01 → 08) */
 :root{
   --font-h:'Chakra Petch','Space Grotesk',Inter,sans-serif;
-  --t1:#4e2ef5;--t2:#7c41ff;
-  --bg:#090818;
-  --surface:#13102b;
-  --surface-2:#1c173d;
-  --surface-glass:rgba(14, 11, 34, 0.92);
-  --line:rgba(165, 148, 255, 0.14);
-  --line-strong:rgba(186, 168, 255, 0.32);
-  --text:#f6f4ff;
-  --muted:#a69fd1;
-  --accent-1:var(--t1);
-  --accent-2:#5c7cfa;
-  --accent-violet:#9d5cff;
-  --accent-soft:color-mix(in srgb,var(--t1) 18%,transparent);
-  --sky:#6b8cff;
-  --sky-soft:rgba(107, 140, 255, 0.16);
-  --ok:#7aa2ff;
-  --ok-soft:rgba(122, 162, 255, 0.16);
+  --t1:#f4f4f5;--t2:#d4d4d8;
+  --bg:#050506;
+  --surface:#101012;
+  --surface-2:#17171a;
+  --surface-glass:rgba(10, 10, 12, 0.92);
+  --line:rgba(255, 255, 255, 0.10);
+  --line-strong:rgba(255, 255, 255, 0.22);
+  --text:#f4f4f5;
+  --muted:#a1a1aa;
+  --accent-1:#35d07f;
+  --accent-2:#1fb86a;
+  --accent-violet:#a1a1aa;
+  --accent-soft:rgba(53, 208, 127, 0.14);
+  --sky:#a1a1aa;
+  --sky-soft:rgba(255, 255, 255, 0.08);
+  --ok:#35d07f;
+  --ok-soft:rgba(53, 208, 127, 0.14);
   --radius-sm:10px;
   --radius-md:14px;
   --radius-lg:20px;
@@ -52,8 +52,7 @@ body.light-mode{
 html,body{margin:0;padding:0}
 body{
   background:
-    radial-gradient(980px 500px at 76% -8%, rgba(123, 97, 255, 0.24), transparent 62%),
-    radial-gradient(820px 460px at 16% 6%, rgba(88, 118, 255, 0.18), transparent 62%),
+    radial-gradient(ellipse 70% 45% at 50% -8%, rgba(255,255,255,0.08), transparent 65%),
     var(--bg);
   color:var(--text);
   font-family:'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -106,7 +105,7 @@ a{color:inherit;text-decoration:none}
   border-radius:10px;
   background:#0d0c12;
   border:1px solid var(--line-strong);
-  box-shadow:0 4px 14px color-mix(in srgb,var(--t1) 35%,transparent);
+  box-shadow:0 4px 14px rgba(0,0,0,.35);
   display:grid;
   place-items:center;
   overflow:hidden;
@@ -114,7 +113,7 @@ a{color:inherit;text-decoration:none}
 
 .brand-title{font-weight:800;font-size:17px}
 .brand-title span{
-  background:linear-gradient(90deg, #a78bfa, #6b8cff);
+  background:linear-gradient(90deg, #f4f4f5, #a1a1aa);
   -webkit-background-clip:text;
   -webkit-text-fill-color:transparent;
 }
@@ -296,7 +295,7 @@ a{color:inherit;text-decoration:none}
   font-weight:700;
 }
 .hero h1 span{
-  background:linear-gradient(90deg, #a78bfa, #6b8cff);
+  background:linear-gradient(90deg, #f4f4f5, #a1a1aa);
   -webkit-background-clip:text;
   -webkit-text-fill-color:transparent;
 }
