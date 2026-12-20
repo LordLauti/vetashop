@@ -108,7 +108,11 @@ export function renderShop() { renderHeader(); renderPacks(); renderMethods(); r
 
 /* ---------- acciones ---------- */
 function choosePack(p) {
-  store.set({ pack: p.quote ? { quote: true, key: p.key } : { gi: p.gi, ii: p.ii } });
+  const g = game();
+  const pack = p.quote
+    ? { quote: true, key: p.key, name: p.name, priceLabel: p.priceLabel || 'A cotizar', gameId: g.id, gameName: g.name }
+    : { gi: p.gi, ii: p.ii, name: p.name, priceLabel: p.priceLabel, gameId: g.id, gameName: g.name, regionId: S().regionId };
+  store.set({ pack });
   renderPacks(); persist();
 }
 
